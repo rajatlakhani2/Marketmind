@@ -1,0 +1,87 @@
+name: Full-market back-test
+
+# Tests every strategy on every NSE and BSE share: builds the stock list, downloads ~10 years of daily prices
+# in 40 slices, replays each stock through the app's real engine (research/full/replay.mjs) and the research
+# entries, then summarises. Results (RESULTS.md, results.json, all trades) go to the research-full branch;
+# the downloaded prices stay as run artifacts for 30 days.
+
+on:
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: 'Number of slices (more = faster, max 64)'
+        required: true
+        default: '40'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: full-market
+  cancel-in-progress: false
+
+jobs:
+  universe:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.m.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node research/full/universe.mjs
+      - id: m
+        run: echo "list=$(node -e "console.log(JSON.stringify([...Array(+process.argv[1]).keys()]))" ${{ github.event.inputs.shards }})" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: { name: universe, path: universe.json, retention-days: 30 }
+
+  shard:
+    needs: universe
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        k: ${{ fromJson(needs.universe.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: universe }
+      - run: node research/full/shard.mjs ${{ matrix.k }} ${{ github.event.inputs.shards }} 2>&1 | grep -v -e 'offline' -e 'built-in seed'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trades-${{ matrix.k }}
+          retention-days: 30
+          path: |
+            trades-${{ matrix.k }}.json.gz
+            meta-${{ matrix.k }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data-${{ matrix.k }}
+          path: data-${{ matrix.k }}.json.gz
+          retention-days: 30
+          compression-level: 0
+
+  summarise:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'trades-*', path: out, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: universe, path: out }
+      - run: node research/full/summarise.mjs out out 2>&1 | grep -v -e 'offline' -e 'built-in seed'
+      - name: Push results to research-full branch
+        run: |
+          mkdir -p /tmp/rf && cp out/RESULTS.md out/results.json out/trades-*.json.gz out/meta-*.json out/universe.json /tmp/rf/ && cd /tmp/rf
+          git init -q -b research-full && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add . && git commit -qm "Full-market back-test $(date -u +%F)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" research-full
+      - run: cat out/RESULTS.md >> "$GITHUB_STEP_SUMMARY"

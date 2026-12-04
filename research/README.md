@@ -67,3 +67,14 @@ For the latest NIFTY day, find the 15 most similar past days (5/20/60-day return
 and look at the next 20 days. Walk-forward over the last 5 years (62 tests): the similar days pointed the right way
 (above or below a normal 20-day move) 36 times of 62 (58%), correlation 0.08. That is not distinguishable from chance,
 so it is not shown in the app.
+
+## Full market (NSE + BSE), from 4 Dec 2026
+
+Actions → **Full-market back-test** → Run. It builds the list of every NSE (main + SME) and BSE-only share
+(`research/full/universe.mjs`), downloads ~10 years of daily prices in 40 slices and replays every stock through the
+app's real engine (all library strategies, the All-Strategy Verdict, demand-zone bounce, Combined system) plus
+research entries A–D (`research/full/replay.mjs`). `summarise.mjs` writes RESULTS.md and results.json to the
+`research-full` branch: each strategy on tradeable stocks (₹20+, ₹1 cr+ a day), training years FY 17-18 to 22-23
+vs untouched test years FY 23-24 on, by liquidity group, by market trend, and a 5-open-trades portfolio.
+Limits: delisted companies are not in Yahoo's data (survivorship bias); BSE-only shares are mostly thin and are
+reported separately.
