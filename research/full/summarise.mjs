@@ -16,7 +16,10 @@ for (const f of readdirSync(dir)) {
 }
 const TEST_FROM = '2023-24';
 const LIQ = [['Large (₹50 cr+/day)', 50, Infinity], ['Mid (₹5–50 cr/day)', 5, 50], ['Small (₹1–5 cr/day)', 1, 5], ['Thin (under ₹1 cr/day)', 0, 1]];
-const tradeable = t => t.liq != null && t.liq >= 1 && t.px >= 20;   // can be bought and sold without moving the price much
+// Risk per share as a share of price (r = return / risk): under 0.5% is not a real stop (one tick of noise),
+// over 15% is too wide, and |r| over 15 is a price-data glitch
+const riskOk = t => { if (t.r === 0) return true; const rf = Math.abs(t.ret / t.r); return rf >= 0.005 && rf <= 0.15 && Math.abs(t.r) <= 15; };
+const tradeable = t => t.liq != null && t.liq >= 1 && t.px >= 20 && riskOk(t);   // can be bought and sold without moving the price much
 const stats = list => {
   if (!list.length) return null;
   let s = 0, w = 0, gw = 0, gl = 0; for (const t of list) { s += t.r; if (t.r > 0) { w++; gw += t.r; } else gl -= t.r; }
@@ -48,7 +51,7 @@ for (const [s, all] of byS) {
   const fyStats = Object.fromEntries(Object.entries(fys).sort().map(([k, v]) => [k, stats(v)]));
   const posFY = Object.values(fyStats).filter(x => x.avg > 0).length;
   const o = stats(tr), tn = stats(train), ts = stats(test);
-  const liq = Object.fromEntries(LIQ.map(([name, lo, hi]) => [name, stats(all.filter(t => t.liq != null && t.liq >= lo && t.liq < hi && t.px >= 20))]));
+  const liq = Object.fromEntries(LIQ.map(([name, lo, hi]) => [name, stats(all.filter(t => t.liq != null && t.liq >= lo && t.liq < hi && t.px >= 20 && riskOk(t)))]));
   const mkt = { up: stats(tr.filter(t => t.up)), down: stats(tr.filter(t => !t.up)) };
   // Tier: app rules (100+ trades, +0.10R, positive in half the years) AND it must still pay in the untouched test years
   let tier = 'Not proven';
@@ -68,7 +71,7 @@ writeFileSync(join(outDir, 'results.json'), JSON.stringify({ at: new Date().toIS
 const f = v => (v == null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(2)}`);
 let md = `# Full-market back-test (NSE + BSE)\n\nStocks listed: ${cover.listed} · with 14+ months of prices: ${cover.stocks} (too short: ${cover.short}, no data: ${cover.missing})\n`;
 md += `Stocks with trades: NSE ${cover.exch.NSE}, NSE SME ${cover.exch['NSE-SME']}, BSE-only ${cover.exch.BSE} · trades ${cover.trades} (tradeable ${cover.tradeableTrades})\n\n`;
-md += `Tradeable = price ₹20+ and at least ₹1 cr traded a day (20-day average) at the signal. R = profit in units of the risk taken, after 0.25% costs.\n`;
+md += `Tradeable = price ₹20+, at least ₹1 cr traded a day (20-day average) at the signal, stop 0.5–15% from entry. R = profit in units of the risk taken, after 0.25% costs.\n`;
 md += `Train = FY 2017-18 to 2022-23; Test = FY 2023-24 to date (never used to pick rules).\n\n`;
 md += `| Strategy | Trades | Win | Avg R | Train | Test | +ve FYs | Large | Mid | Small | Thin | 5-open: R, deepest drop, +ve yrs | Tier |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n`;
 for (const r of rows) {
