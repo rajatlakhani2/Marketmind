@@ -49,7 +49,7 @@
   <script src="js/journal.js?v=4"></script>
   <script src="js/plan.js?v=4"></script>
   <script src="js/hub.js?v=1"></script>
-  <script src="js/kundli.js?v=11"></script>
+  <script src="js/kundli.js?v=12"></script>
   <script src="js/cockpit.js?v=8"></script>
   <script src="js/home.js?v=34"></script>
   <style>
@@ -1250,8 +1250,8 @@ body.is-offline #topbar::after { content: 'Offline · showing last loaded data';
 .kd-call { min-width: 90px; text-align: center; } .kd-call b { display: block; font-size: 1.7rem; letter-spacing: .5px; } .kd-call span { font-size: .8rem; color: var(--text-muted); text-transform: uppercase; }
 .kd-v.buy .kd-call b { color: var(--green); } .kd-v.sell .kd-call b { color: var(--red); } .kd-v.wait .kd-call b { color: var(--yellow); }
 .kd-why p { margin: 0 0 6px; } .kd-lv { font-weight: 600; } .kd-checks { list-style: none; padding: 0; margin: 4px 0; font-size: .88rem; }
-.kd-bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; margin: 10px 0 4px; } .kd-bar { flex: 1; display: flex; align-items: flex-end; gap: 2px; height: 100%; position: relative; padding-bottom: 16px; }
-.kd-bar i { flex: 1; background: var(--accent); border-radius: 2px 2px 0 0; display: block; } .kd-bar i.p { background: var(--green); } .kd-bar i.p.neg { background: var(--red); }
+.kd-bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; margin: 10px 0 4px; overflow: hidden; } .kd-bar { flex: 1; display: flex; align-items: flex-end; gap: 2px; height: 100%; position: relative; padding-bottom: 16px; }
+.kd-bar i { flex: 1; max-height: 100%; background: var(--accent); border-radius: 2px 2px 0 0; display: block; } .kd-bar i.p { background: var(--green); } .kd-bar i.p.neg { background: var(--red); }
 .kd-bar small { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: .65rem; color: var(--text-muted); }
 .kd-key { display: inline-block; width: 10px; height: 10px; background: var(--accent); border-radius: 2px; } .kd-key.p { background: var(--green); }
 .kd-risk, .kd-rules, .kd-rec { list-style: none; padding: 0; margin: 0; font-size: .88rem; } .kd-risk li { margin: 4px 0; } .kd-risk li.red { color: var(--red); } .kd-risk li.amber { color: var(--yellow); }

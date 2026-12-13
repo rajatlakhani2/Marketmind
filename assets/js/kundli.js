@@ -308,11 +308,15 @@
 
   function drawFund(f) {
     if (!f || f.err) return put('kd-fund', `<p class="muted">Fundamentals not available${f && f.err ? ': ' + esc(f.err) : ''}.</p>`);
-    const q = (f.q || []).slice(-8), maxR = Math.max(...q.map(x => Math.abs(x.revenue || 0)), 1);
-    const bars = q.map(x => `<div class="kd-bar" title="${esc(x.period)}: revenue ${cr(x.revenue)}, profit ${cr(x.profit)}"><i style="height:${Math.max(2, (x.revenue || 0) / maxR * 100)}%"></i><i class="p ${x.profit < 0 ? 'neg' : ''}" style="height:${Math.max(2, Math.abs(x.profit || 0) / maxR * 100)}%"></i><small>${new Date(x.period).toLocaleDateString('en-IN', { month: 'short', year: '2-digit' })}</small></div>`).join('');
+    // Scale both bars to the largest of revenue and profit, so a quarter with no revenue figure (banks, some PSUs on
+    // Yahoo) can't make the profit bar taller than the chart and spill over the page; heights are capped at 100%.
+    const q = (f.q || []).slice(-8), maxR = Math.max(...q.map(x => Math.max(Math.abs(x.revenue || 0), Math.abs(x.profit || 0))), 1);
+    const hgt = v => Math.min(100, Math.max(2, Math.abs(v || 0) / maxR * 100));
+    const noRev = q.length && q.every(x => !x.revenue);
+    const bars = q.map(x => `<div class="kd-bar" title="${esc(x.period)}: revenue ${cr(x.revenue)}, profit ${cr(x.profit)}">${noRev ? '' : `<i style="height:${hgt(x.revenue)}%"></i>`}<i class="p ${x.profit < 0 ? 'neg' : ''}" style="height:${hgt(x.profit)}%"></i><small>${new Date(x.period).toLocaleDateString('en-IN', { month: 'short', year: '2-digit' })}</small></div>`).join('');
     const h = f.holding || [];
     put('kd-fund', `<div class="money-total"><div><span>P/E</span><b>${f.pe != null ? num(f.pe, 1) : '—'}</b></div><div><span>ROE</span><b>${f.roe != null ? num(f.roe, 1) + '%' : '—'}</b></div><div><span>Debt ÷ equity</span><b>${f.de != null ? num(f.de, 2) : '—'}</b></div></div>
-      ${q.length ? `<div class="kd-bars">${bars}</div><p class="muted small"><span class="kd-key"></span> revenue <span class="kd-key p"></span> profit · last ${q.length} quarters (consolidated)</p>` : ''}
+      ${q.length ? `<div class="kd-bars">${bars}</div><p class="muted small">${noRev ? '' : '<span class="kd-key"></span> revenue '}<span class="kd-key p"></span> profit · last ${q.length} quarters (consolidated)${noRev ? ' · revenue not reported for this company' : ''}</p>` : ''}
       <h4>Ownership</h4>${h.length ? `<table class="screener-table"><thead><tr><th>Quarter</th><th>Promoters</th><th>Public</th></tr></thead><tbody>${h.slice(0, 4).map(x => `<tr><td>${esc(x.date)}</td><td>${x.promoter != null ? num(x.promoter, 2) + '%' : '—'}</td><td>${x.public != null ? num(x.public, 2) + '%' : '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Shareholding not available.</p>'}
       <p class="muted small">Pledged by promoters: ${f.pledge ? (f.pledge.none ? 'none reported' : f.pledge.pct != null ? num(f.pledge.pct, 2) + '%' : 'reported (see NSE)') : 'not available'}. P/E uses the last four quarters' EPS; sources Yahoo Finance and NSE.</p>`);
   }
