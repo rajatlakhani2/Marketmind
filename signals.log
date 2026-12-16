@@ -1,0 +1,476 @@
+strategy trades for overlay: 635098
+data-0.json.gz done (63 NSE stocks)
+data-1.json.gz done (124 NSE stocks)
+data-10.json.gz done (185 NSE stocks)
+data-11.json.gz done (251 NSE stocks)
+data-12.json.gz done (312 NSE stocks)
+data-13.json.gz done (376 NSE stocks)
+data-14.json.gz done (435 NSE stocks)
+data-15.json.gz done (490 NSE stocks)
+data-16.json.gz done (549 NSE stocks)
+data-17.json.gz done (607 NSE stocks)
+data-18.json.gz done (669 NSE stocks)
+data-19.json.gz done (731 NSE stocks)
+data-2.json.gz done (792 NSE stocks)
+data-20.json.gz done (856 NSE stocks)
+data-21.json.gz done (918 NSE stocks)
+data-22.json.gz done (981 NSE stocks)
+data-23.json.gz done (1046 NSE stocks)
+data-24.json.gz done (1107 NSE stocks)
+data-25.json.gz done (1164 NSE stocks)
+data-26.json.gz done (1230 NSE stocks)
+data-27.json.gz done (1293 NSE stocks)
+data-28.json.gz done (1348 NSE stocks)
+data-29.json.gz done (1408 NSE stocks)
+data-3.json.gz done (1473 NSE stocks)
+data-30.json.gz done (1535 NSE stocks)
+data-31.json.gz done (1595 NSE stocks)
+data-32.json.gz done (1655 NSE stocks)
+data-33.json.gz done (1721 NSE stocks)
+data-34.json.gz done (1785 NSE stocks)
+data-35.json.gz done (1842 NSE stocks)
+data-36.json.gz done (1902 NSE stocks)
+data-37.json.gz done (1964 NSE stocks)
+data-38.json.gz done (2022 NSE stocks)
+data-39.json.gz done (2086 NSE stocks)
+data-4.json.gz done (2150 NSE stocks)
+data-5.json.gz done (2213 NSE stocks)
+data-6.json.gz done (2278 NSE stocks)
+data-7.json.gz done (2339 NSE stocks)
+data-8.json.gz done (2402 NSE stocks)
+data-9.json.gz done (2467 NSE stocks)
+{"nseStocks":2467,"withDelivery":2459,"withInsiderEvents":1669,"delivDays":2422,"pitRows":276447,"names":{"lib_s_golden_cross":"New long-term uptrend","R_B_tight_range_breakout":"Tight range breakout","lib_s_high52":"Near 52-week high","R_C_trend_template_20d_high":"Trend template + 20-day high","li
+
+== deliv_level_5d
+test|0                                           26252 -0.728 win 0.395 ± 0.044
+test|1                                           72763 -0.341 win 0.423 ± 0.024
+test|2                                           175666 -0.209 win 0.432 ± 0.014
+test|3                                           309183 -0.082 win 0.442 ± 0.01
+test|4                                           301800 -0.02 win 0.448 ± 0.01
+test|5                                           144717 0.069 win 0.456 ± 0.015
+test|6                                           69452 0.083 win 0.461 ± 0.026
+train|0                                          56393 -0.558 win 0.419 ± 0.026
+train|1                                          108935 -0.5 win 0.413 ± 0.019
+train|2                                          169635 -0.363 win 0.421 ± 0.015
+train|3                                          222080 -0.259 win 0.428 ± 0.013
+train|4                                          222043 -0.17 win 0.432 ± 0.012
+train|5                                          144257 -0.108 win 0.441 ± 0.015
+train|6                                          104240 -0.017 win 0.452 ± 0.018
+
+== deliv_level_20d
+test|0                                           26248 -1.228 win 0.397 ± 0.082
+test|1                                           72782 -0.209 win 0.43 ± 0.048
+test|2                                           175671 0.007 win 0.441 ± 0.029
+test|3                                           309210 0.212 win 0.449 ± 0.021
+test|4                                           301805 0.414 win 0.457 ± 0.021
+test|5                                           144659 0.654 win 0.466 ± 0.031
+test|6                                           69433 0.75 win 0.472 ± 0.054
+train|0                                          56392 -0.933 win 0.419 ± 0.051
+train|1                                          108928 -0.494 win 0.427 ± 0.037
+train|2                                          169626 -0.193 win 0.433 ± 0.029
+train|3                                          222053 0.031 win 0.441 ± 0.025
+train|4                                          222079 0.253 win 0.448 ± 0.025
+train|5                                          144256 0.492 win 0.461 ± 0.031
+train|6                                          104249 0.5 win 0.472 ± 0.037
+
+== baseline_20d
+test                                             1099808 0.265 win 0.451 ± 0.012
+train                                            1027583 0.046 win 0.444 ± 0.012
+
+== deliv_level_60d
+test|0                                           24844 -0.386 win 0.415 ± 0.15
+test|1                                           69844 1.177 win 0.441 ± 0.089
+test|2                                           167772 1.346 win 0.45 ± 0.054
+test|3                                           293203 1.605 win 0.46 ± 0.039
+test|4                                           286766 1.799 win 0.465 ± 0.039
+test|5                                           138653 2.096 win 0.474 ± 0.059
+test|6                                           67389 2.015 win 0.471 ± 0.101
+train|0                                          56379 -1.608 win 0.407 ± 0.09
+train|1                                          108932 -0.446 win 0.421 ± 0.064
+train|2                                          169567 0.207 win 0.429 ± 0.052
+train|3                                          222054 0.85 win 0.438 ± 0.046
+train|4                                          222058 1.321 win 0.45 ± 0.046
+train|5                                          144314 1.628 win 0.46 ± 0.057
+train|6                                          104229 1.374 win 0.469 ± 0.066
+
+== deliv_surge_red_5d
+test|0                                           164294 -0.235 win 0.431 ± 0.014
+test|1                                           246314 -0.023 win 0.447 ± 0.011
+test|2                                           91293 0.132 win 0.464 ± 0.02
+test|3                                           34236 0.259 win 0.476 ± 0.034
+test|4                                           22721 0.341 win 0.483 ± 0.042
+test|5                                           10465 0.045 win 0.465 ± 0.065
+test|6                                           4918 -0.374 win 0.443 ± 0.099
+train|0                                          173211 -0.443 win 0.418 ± 0.013
+train|1                                          215913 -0.252 win 0.43 ± 0.013
+train|2                                          81005 -0.121 win 0.447 ± 0.021
+train|3                                          30949 -0.138 win 0.45 ± 0.036
+train|4                                          21535 -0.158 win 0.449 ± 0.044
+train|5                                          9999 -0.264 win 0.443 ± 0.069
+train|6                                          5040 -0.204 win 0.456 ± 0.095
+
+== deliv_surge_red_20d
+test|0                                           164154 -0.277 win 0.428 ± 0.029
+test|1                                           246301 0.198 win 0.446 ± 0.024
+test|2                                           91454 0.555 win 0.466 ± 0.039
+test|3                                           34302 0.971 win 0.483 ± 0.067
+test|4                                           22758 1.046 win 0.487 ± 0.083
+test|5                                           10482 0.623 win 0.472 ± 0.124
+test|6                                           4920 0.135 win 0.456 ± 0.176
+train|0                                          173181 -0.339 win 0.43 ± 0.028
+train|1                                          215721 0.041 win 0.443 ± 0.025
+train|2                                          80946 0.302 win 0.459 ± 0.042
+train|3                                          30919 0.395 win 0.461 ± 0.07
+train|4                                          21537 0.308 win 0.466 ± 0.082
+train|5                                          9989 0.022 win 0.462 ± 0.12
+train|6                                          5040 0.139 win 0.468 ± 0.166
+
+== deliv_surge_red_60d
+test|0                                           156112 0.552 win 0.437 ± 0.055
+test|1                                           233919 1.5 win 0.453 ± 0.045
+test|2                                           86633 2.357 win 0.477 ± 0.075
+test|3                                           32545 2.854 win 0.492 ± 0.123
+test|4                                           21724 2.791 win 0.492 ± 0.152
+test|5                                           10031 2.216 win 0.475 ± 0.224
+test|6                                           4669 1.649 win 0.477 ± 0.317
+train|0                                          173268 0.28 win 0.431 ± 0.051
+train|1                                          215927 0.726 win 0.438 ± 0.047
+train|2                                          81013 0.85 win 0.449 ± 0.074
+train|3                                          30930 0.782 win 0.454 ± 0.12
+train|4                                          21534 0.828 win 0.456 ± 0.144
+train|5                                          9993 0.191 win 0.46 ± 0.202
+train|6                                          5039 0.134 win 0.456 ± 0.276
+
+== deliv_surge_green_5d
+test|0                                           89250 -0.235 win 0.429 ± 0.018
+test|1                                           157462 -0.117 win 0.441 ± 0.014
+test|2                                           76458 -0.117 win 0.442 ± 0.022
+test|3                                           36504 -0.11 win 0.436 ± 0.034
+test|4                                           31636 -0.205 win 0.428 ± 0.038
+test|5                                           19074 -0.446 win 0.413 ± 0.05
+test|6                                           11289 -0.585 win 0.408 ± 0.073
+train|0                                          85417 -0.166 win 0.437 ± 0.019
+train|1                                          130877 -0.155 win 0.436 ± 0.016
+train|2                                          67278 -0.241 win 0.428 ± 0.024
+train|3                                          33875 -0.31 win 0.422 ± 0.035
+train|4                                          30561 -0.345 win 0.413 ± 0.04
+train|5                                          19065 -0.6 win 0.396 ± 0.054
+train|6                                          9803 -0.667 win 0.397 ± 0.077
+
+== deliv_surge_green_20d
+test|0                                           89206 -0.263 win 0.433 ± 0.039
+test|1                                           157386 0.361 win 0.458 ± 0.03
+test|2                                           76439 0.583 win 0.466 ± 0.044
+test|3                                           36502 0.643 win 0.465 ± 0.067
+test|4                                           31645 0.373 win 0.456 ± 0.073
+test|5                                           19078 0.091 win 0.438 ± 0.096
+test|6                                           11291 -0.256 win 0.422 ± 0.13
+train|0                                          85400 -0.078 win 0.438 ± 0.038
+train|1                                          130975 0.135 win 0.447 ± 0.032
+train|2                                          67360 0.137 win 0.452 ± 0.046
+train|3                                          33906 0.225 win 0.45 ± 0.067
+train|4                                          30606 0.174 win 0.441 ± 0.075
+train|5                                          19087 -0.196 win 0.428 ± 0.097
+train|6                                          9819 -0.113 win 0.433 ± 0.139
+
+== deliv_surge_green_60d
+test|0                                           84508 0.852 win 0.446 ± 0.073
+test|1                                           149652 1.835 win 0.466 ± 0.056
+test|2                                           73183 2.29 win 0.478 ± 0.082
+test|3                                           35026 2.347 win 0.481 ± 0.12
+test|4                                           30460 1.929 win 0.465 ± 0.133
+test|5                                           18383 1.461 win 0.452 ± 0.176
+test|6                                           10849 0.321 win 0.418 ± 0.231
+train|0                                          85336 0.672 win 0.443 ± 0.07
+train|1                                          130831 0.859 win 0.447 ± 0.058
+train|2                                          67263 0.748 win 0.447 ± 0.083
+train|3                                          33894 1.217 win 0.45 ± 0.122
+train|4                                          30556 1.102 win 0.443 ± 0.131
+train|5                                          19055 0.892 win 0.434 ± 0.174
+train|6                                          9806 1.071 win 0.441 ± 0.241
+
+== insider-sell_5d
+test|all                                         3469 -0.142 win 0.454 ± 0.077
+test|first in 90 days                            459 -0.218 win 0.44 ± 0.275
+test|repeat (bought in last 90 days too)         3010 -0.13 win 0.456 ± 0.079
+test|under ₹10 lakh                              446 -0.524 win 0.399 ± 0.232
+test|₹10 cr+                                     132 -0.745 win 0.402 ± 0.36
+test|₹10 lakh–1 cr                               1846 -0.019 win 0.464 ± 0.109
+test|₹1–10 cr                                    1045 -0.12 win 0.467 ± 0.129
+train|all                                        17641 -0.173 win 0.452 ± 0.038
+train|first in 90 days                           1203 -0.438 win 0.428 ± 0.167
+train|repeat (bought in last 90 days too)        16438 -0.154 win 0.454 ± 0.038
+train|under ₹10 lakh                             1890 0.013 win 0.46 ± 0.124
+train|₹10 cr+                                    592 -0.236 win 0.421 ± 0.176
+train|₹10 lakh–1 cr                              10454 -0.211 win 0.453 ± 0.05
+train|₹1–10 cr                                   4705 -0.157 win 0.451 ± 0.069
+
+== insider-sell_20d
+test|all                                         3465 0.135 win 0.477 ± 0.155
+test|first in 90 days                            457 0.193 win 0.449 ± 0.526
+test|repeat (bought in last 90 days too)         3008 0.126 win 0.481 ± 0.159
+test|under ₹10 lakh                              446 0.424 win 0.457 ± 0.484
+test|₹10 cr+                                     131 -0.204 win 0.458 ± 0.724
+test|₹10 lakh–1 cr                               1844 0.002 win 0.472 ± 0.213
+test|₹1–10 cr                                    1044 0.288 win 0.496 ± 0.267
+train|all                                        17639 -0.146 win 0.474 ± 0.074
+train|first in 90 days                           1201 -0.101 win 0.435 ± 0.335
+train|repeat (bought in last 90 days too)        16438 -0.15 win 0.477 ± 0.075
+train|under ₹10 lakh                             1897 0.275 win 0.483 ± 0.227
+train|₹10 cr+                                    592 -1.354 win 0.444 ± 0.391
+train|₹10 lakh–1 cr                              10445 -0.048 win 0.473 ± 0.097
+train|₹1–10 cr                                   4705 -0.382 win 0.475 ± 0.136
+
+== insider-sell_60d
+test|all                                         3469 0.719 win 0.497 ± 0.282
+test|first in 90 days                            459 0.585 win 0.484 ± 0.972
+test|repeat (bought in last 90 days too)         3010 0.739 win 0.499 ± 0.289
+test|under ₹10 lakh                              446 -0.277 win 0.444 ± 0.902
+test|₹10 cr+                                     132 0.656 win 0.492 ± 1.389
+test|₹10 lakh–1 cr                               1846 0.803 win 0.501 ± 0.395
+test|₹1–10 cr                                    1045 1.003 win 0.514 ± 0.459
+train|all                                        17650 -0.381 win 0.459 ± 0.133
+train|first in 90 days                           1202 0.116 win 0.444 ± 0.598
+train|repeat (bought in last 90 days too)        16448 -0.417 win 0.46 ± 0.136
+train|under ₹10 lakh                             1894 0.28 win 0.474 ± 0.419
+train|₹10 cr+                                    592 -2.479 win 0.434 ± 0.642
+train|₹10 lakh–1 cr                              10454 -0.225 win 0.459 ± 0.176
+train|₹1–10 cr                                   4710 -0.73 win 0.456 ± 0.248
+
+== insider-sell_60d_fy
+2016-17                                          968 3.202 win 0.586 ± 0.563
+2017-18                                          3497 0.802 win 0.49 ± 0.232
+2018-19                                          3219 -3.866 win 0.388 ± 0.256
+2019-20                                          2741 -1.706 win 0.475 ± 0.371
+2020-21                                          3148 3.023 win 0.515 ± 0.391
+2021-22                                          2784 -1.231 win 0.403 ± 0.356
+2022-23                                          1293 -1.235 win 0.408 ± 0.395
+2023-24                                          1747 2.665 win 0.542 ± 0.373
+2024-25                                          1247 -1.258 win 0.46 ± 0.503
+2025-26                                          470 -1.365 win 0.426 ± 0.751
+2026-27                                          5 9.449 win 0.8 ± 4.959
+
+== insider-buy_5d
+test|all                                         494 1.23 win 0.512 ± 0.283
+test|first in 90 days                            224 1.807 win 0.554 ± 0.425
+test|repeat (bought in last 90 days too)         270 0.751 win 0.478 ± 0.376
+test|under ₹10 lakh                              157 1.378 win 0.51 ± 0.503
+test|₹10 cr+                                     13 4.012 win 0.692 ± 1.935
+test|₹10 lakh–1 cr                               253 0.902 win 0.514 ± 0.38
+test|₹1–10 cr                                    71 1.56 win 0.479 ± 0.805
+train|all                                        2083 0.382 win 0.488 ± 0.139
+train|first in 90 days                           765 0.243 win 0.475 ± 0.222
+train|repeat (bought in last 90 days too)        1318 0.463 win 0.495 ± 0.179
+train|under ₹10 lakh                             708 -0.08 win 0.459 ± 0.247
+train|₹10 cr+                                    22 -0.065 win 0.591 ± 0.889
+train|₹10 lakh–1 cr                              1201 0.466 win 0.489 ± 0.176
+train|₹1–10 cr                                   152 1.942 win 0.599 ± 0.594
+
+== insider-buy_20d
+test|all                                         494 2.346 win 0.559 ± 0.49
+test|first in 90 days                            224 2.111 win 0.554 ± 0.709
+test|repeat (bought in last 90 days too)         270 2.541 win 0.563 ± 0.676
+test|under ₹10 lakh                              157 1.97 win 0.567 ± 0.807
+test|₹10 cr+                                     13 5.611 win 0.692 ± 1.836
+test|₹10 lakh–1 cr                               253 1.941 win 0.542 ± 0.724
+test|₹1–10 cr                                    71 4.022 win 0.577 ± 1.258
+train|all                                        2086 1.046 win 0.503 ± 0.264
+train|first in 90 days                           765 1.017 win 0.51 ± 0.435
+train|repeat (bought in last 90 days too)        1321 1.062 win 0.5 ± 0.331
+train|under ₹10 lakh                             710 0.497 win 0.496 ± 0.429
+train|₹10 cr+                                    22 0.618 win 0.455 ± 2.105
+train|₹10 lakh–1 cr                              1202 1.262 win 0.509 ± 0.358
+train|₹1–10 cr                                   152 1.963 win 0.5 ± 0.969
+
+== insider-buy_60d
+test|all                                         494 10.74 win 0.644 ± 1.049
+test|first in 90 days                            224 7.894 win 0.603 ± 1.543
+test|repeat (bought in last 90 days too)         270 13.1 win 0.678 ± 1.415
+test|under ₹10 lakh                              157 8.546 win 0.631 ± 1.677
+test|₹10 cr+                                     13 12.933 win 0.538 ± 6.2
+test|₹10 lakh–1 cr                               253 11.59 win 0.664 ± 1.489
+test|₹1–10 cr                                    71 12.157 win 0.62 ± 3.145
+train|all                                        2078 3.458 win 0.496 ± 0.565
+train|first in 90 days                           759 2.598 win 0.501 ± 0.812
+train|repeat (bought in last 90 days too)        1319 3.952 win 0.494 ± 0.758
+train|under ₹10 lakh                             706 2.347 win 0.466 ± 0.974
+train|₹10 cr+                                    22 2.69 win 0.409 ± 4.48
+train|₹10 lakh–1 cr                              1200 4.127 win 0.519 ± 0.726
+train|₹1–10 cr                                   150 3.438 win 0.467 ± 2.473
+
+== insider-buy_60d_fy
+2016-17                                          80 7.517 win 0.613 ± 2.262
+2017-18                                          336 3.452 win 0.568 ± 0.911
+2018-19                                          579 -3.269 win 0.358 ± 0.711
+2019-20                                          314 1.179 win 0.462 ± 1.647
+2020-21                                          300 17.34 win 0.647 ± 2.288
+2021-22                                          252 -0.63 win 0.444 ± 1.069
+2022-23                                          217 8.769 win 0.613 ± 1.931
+2023-24                                          126 14.262 win 0.794 ± 1.635
+2024-25                                          174 6.759 win 0.54 ± 1.762
+2025-26                                          192 11.734 win 0.635 ± 1.85
+2026-27                                          2 39.646 win 1 ± 0
+
+== promoter-buy_5d
+test|all                                         2366 0.915 win 0.521 ± 0.129
+test|first in 90 days                            596 1.189 win 0.53 ± 0.278
+test|repeat (bought in last 90 days too)         1770 0.823 win 0.518 ± 0.145
+test|under ₹10 lakh                              312 1.006 win 0.494 ± 0.371
+test|₹10 cr+                                     241 0.203 win 0.485 ± 0.295
+test|₹10 lakh–1 cr                               1063 0.983 win 0.532 ± 0.195
+test|₹1–10 cr                                    750 1.009 win 0.528 ± 0.24
+train|all                                        6263 0.691 win 0.505 ± 0.084
+train|first in 90 days                           1206 0.987 win 0.526 ± 0.193
+train|repeat (bought in last 90 days too)        5057 0.621 win 0.5 ± 0.093
+train|under ₹10 lakh                             891 0.405 win 0.508 ± 0.229
+train|₹10 cr+                                    847 0.023 win 0.472 ± 0.202
+train|₹10 lakh–1 cr                              2683 0.867 win 0.502 ± 0.132
+train|₹1–10 cr                                   1842 0.881 win 0.524 ± 0.152
+
+== promoter-buy_20d
+test|all                                         2362 2.138 win 0.525 ± 0.263
+test|first in 90 days                            595 2.662 win 0.531 ± 0.559
+test|repeat (bought in last 90 days too)         1767 1.961 win 0.522 ± 0.297
+test|under ₹10 lakh                              311 2.609 win 0.518 ± 0.776
+test|₹10 cr+                                     241 1.092 win 0.515 ± 0.647
+test|₹10 lakh–1 cr                               1062 2.443 win 0.541 ± 0.378
+test|₹1–10 cr                                    748 1.846 win 0.507 ± 0.502
+train|all                                        6254 1.996 win 0.514 ± 0.162
+train|first in 90 days                           1206 2.524 win 0.539 ± 0.371
+train|repeat (bought in last 90 days too)        5048 1.87 win 0.508 ± 0.18
+train|under ₹10 lakh                             891 1.513 win 0.52 ± 0.401
+train|₹10 cr+                                    847 0.564 win 0.515 ± 0.376
+train|₹10 lakh–1 cr                              2678 2.332 win 0.506 ± 0.254
+train|₹1–10 cr                                   1838 2.4 win 0.522 ± 0.314
+
+== promoter-buy_60d
+test|all                                         2366 4.401 win 0.525 ± 0.47
+test|first in 90 days                            596 4.61 win 0.498 ± 1.006
+test|repeat (bought in last 90 days too)         1770 4.33 win 0.534 ± 0.528
+test|under ₹10 lakh                              312 4.219 win 0.519 ± 1.448
+test|₹10 cr+                                     241 1.024 win 0.485 ± 1.06
+test|₹10 lakh–1 cr                               1063 5.849 win 0.548 ± 0.729
+test|₹1–10 cr                                    750 3.509 win 0.507 ± 0.799
+train|all                                        6236 3.919 win 0.501 ± 0.318
+train|first in 90 days                           1203 2.941 win 0.479 ± 0.662
+train|repeat (bought in last 90 days too)        5033 4.153 win 0.506 ± 0.361
+train|under ₹10 lakh                             890 3.951 win 0.51 ± 0.832
+train|₹10 cr+                                    844 1.664 win 0.477 ± 0.681
+train|₹10 lakh–1 cr                              2668 4.51 win 0.507 ± 0.492
+train|₹1–10 cr                                   1834 4.082 win 0.499 ± 0.629
+
+== promoter-buy_60d_fy
+2016-17                                          170 5.05 win 0.488 ± 1.715
+2017-18                                          798 4.245 win 0.5 ± 0.995
+2018-19                                          1136 -5.066 win 0.356 ± 0.451
+2019-20                                          1031 1.699 win 0.477 ± 0.69
+2020-21                                          1079 13.426 win 0.663 ± 0.868
+2021-22                                          1026 4.019 win 0.509 ± 0.767
+2022-23                                          996 5.611 win 0.511 ± 0.877
+2023-24                                          644 7.892 win 0.575 ± 1.05
+2024-25                                          794 1.608 win 0.485 ± 0.758
+2025-26                                          911 4.057 win 0.518 ± 0.678
+2026-27                                          17 21.017 win 0.882 ± 7.111
+
+== strat_promoter_buy
+test|all                                         1994 0.077 win 0.411 ± 0.036
+test|no-trend                                    1482 0.039 win 0.42 ± 0.038
+test|uptrend                                     512 0.186 win 0.387 ± 0.088
+train|all                                        5028 0.283 win 0.477 ± 0.024
+train|no-trend                                   3406 0.189 win 0.469 ± 0.026
+train|uptrend                                    1622 0.482 win 0.493 ± 0.05
+
+== strat_promoter_buy_fy
+2016-17                                          148 0.969 win 0.608 ± 0.167
+2017-18                                          685 0.35 win 0.521 ± 0.066
+2018-19                                          973 -0.141 win 0.358 ± 0.04
+2019-20                                          676 -0.104 win 0.376 ± 0.048
+2020-21                                          891 0.716 win 0.549 ± 0.073
+2021-22                                          839 0.415 win 0.56 ± 0.056
+2022-23                                          816 0.323 win 0.478 ± 0.062
+2023-24                                          555 0.503 win 0.519 ± 0.087
+2024-25                                          640 -0.182 win 0.362 ± 0.049
+2025-26                                          784 -0.037 win 0.369 ± 0.053
+2026-27                                          15 1.303 win 0.733 ± 0.49
+
+== strat_deliv_surge
+test|all                                         3191 0.055 win 0.376 ± 0.03
+test|no-trend                                    2026 0.018 win 0.366 ± 0.038
+test|uptrend                                     1165 0.12 win 0.394 ± 0.05
+train|all                                        4405 0.144 win 0.415 ± 0.026
+train|no-trend                                   2968 0.167 win 0.432 ± 0.031
+train|uptrend                                    1437 0.098 win 0.382 ± 0.045
+
+== strat_deliv_surge_fy
+2016-17                                          235 1.159 win 0.638 ± 0.156
+2017-18                                          744 0.066 win 0.421 ± 0.059
+2018-19                                          801 -0.241 win 0.341 ± 0.04
+2019-20                                          565 -0.088 win 0.345 ± 0.06
+2020-21                                          625 0.5 win 0.472 ± 0.082
+2021-22                                          602 0.21 win 0.409 ± 0.074
+2022-23                                          833 0.142 win 0.43 ± 0.059
+2023-24                                          751 0.632 win 0.526 ± 0.076
+2024-25                                          1039 -0.245 win 0.277 ± 0.047
+2025-26                                          1014 -0.116 win 0.352 ± 0.044
+2026-27                                          387 0.187 win 0.416 ± 0.09
+
+== promoter-sell_5d
+test|all                                         1610 -0.589 win 0.408 ± 0.154
+test|first in 90 days                            525 -0.689 win 0.432 ± 0.256
+test|repeat (bought in last 90 days too)         1085 -0.54 win 0.396 ± 0.192
+test|under ₹10 lakh                              137 -1.29 win 0.365 ± 0.574
+test|₹10 cr+                                     428 -0.722 win 0.428 ± 0.256
+test|₹10 lakh–1 cr                               489 -0.503 win 0.387 ± 0.311
+test|₹1–10 cr                                    556 -0.389 win 0.423 ± 0.254
+train|all                                        3615 -0.27 win 0.435 ± 0.109
+train|first in 90 days                           960 -0.165 win 0.428 ± 0.199
+train|repeat (bought in last 90 days too)        2655 -0.308 win 0.438 ± 0.13
+train|under ₹10 lakh                             288 -0.146 win 0.441 ± 0.415
+train|₹10 cr+                                    985 -0.442 win 0.435 ± 0.204
+train|₹10 lakh–1 cr                              1143 -0.309 win 0.42 ± 0.19
+train|₹1–10 cr                                   1199 -0.123 win 0.449 ± 0.193
+
+== promoter-sell_20d
+test|all                                         1609 0.378 win 0.454 ± 0.325
+test|first in 90 days                            525 -0.595 win 0.432 ± 0.485
+test|repeat (bought in last 90 days too)         1084 0.849 win 0.465 ± 0.42
+test|under ₹10 lakh                              137 -1.222 win 0.401 ± 1.315
+test|₹10 cr+                                     428 -0.367 win 0.446 ± 0.528
+test|₹10 lakh–1 cr                               488 1.388 win 0.5 ± 0.592
+test|₹1–10 cr                                    556 0.458 win 0.433 ± 0.582
+train|all                                        3612 0.418 win 0.486 ± 0.207
+train|first in 90 days                           957 -0.047 win 0.463 ± 0.36
+train|repeat (bought in last 90 days too)        2655 0.586 win 0.494 ± 0.25
+train|under ₹10 lakh                             287 -0.188 win 0.436 ± 0.895
+train|₹10 cr+                                    980 0.817 win 0.507 ± 0.347
+train|₹10 lakh–1 cr                              1148 -0.042 win 0.459 ± 0.382
+train|₹1–10 cr                                   1197 0.678 win 0.505 ± 0.36
+
+== promoter-sell_60d
+test|all                                         1610 0.305 win 0.439 ± 0.586
+test|first in 90 days                            525 -0.623 win 0.421 ± 0.923
+test|repeat (bought in last 90 days too)         1085 0.755 win 0.448 ± 0.746
+test|under ₹10 lakh                              137 -0.658 win 0.445 ± 2.053
+test|₹10 cr+                                     428 -0.568 win 0.437 ± 1.03
+test|₹10 lakh–1 cr                               489 0.744 win 0.431 ± 1.126
+test|₹1–10 cr                                    556 0.83 win 0.446 ± 1.007
+train|all                                        3615 0.521 win 0.459 ± 0.396
+train|first in 90 days                           958 -0.423 win 0.437 ± 0.669
+train|repeat (bought in last 90 days too)        2657 0.861 win 0.467 ± 0.482
+train|under ₹10 lakh                             288 -0.122 win 0.41 ± 1.476
+train|₹10 cr+                                    980 1.06 win 0.506 ± 0.674
+train|₹10 lakh–1 cr                              1148 -0.102 win 0.426 ± 0.728
+train|₹1–10 cr                                   1199 0.831 win 0.464 ± 0.717
+
+== promoter-sell_60d_fy
+2016-17                                          215 -1.462 win 0.414 ± 1.292
+2017-18                                          789 -1.724 win 0.422 ± 0.826
+2018-19                                          551 -4.265 win 0.441 ± 0.649
+2019-20                                          389 1.374 win 0.486 ± 0.941
+2020-21                                          613 10.395 win 0.555 ± 1.328
+2021-22                                          649 -0.333 win 0.425 ± 0.874
+2022-23                                          409 -1.915 win 0.462 ± 1.162
+2023-24                                          612 1.973 win 0.503 ± 0.782
+2024-25                                          608 -0.369 win 0.385 ± 1.091
+2025-26                                          383 -1.081 win 0.426 ± 1.212
+2026-27                                          7 -11.021 win 0.286 ± 7.387
