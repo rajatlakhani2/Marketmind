@@ -1,0 +1,72 @@
+name: Delivery and promoter-buying test
+
+# Downloads ~10 years of NSE delivery % (MTO files) and insider-trading (PIT) disclosures, then tests both on every
+# NSE share using the prices and strategy trades from a Full-market back-test run. Results (signals.json) and the
+# two data files are added to the research-full branch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      prices_run:
+        description: 'Run id of the Full-market back-test whose prices to use'
+        required: true
+        default: '47256156546'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 research/full/fetch_signals.py 10.2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signal-data
+          path: |
+            deliv.json.gz
+            pit.json.gz
+          retention-days: 30
+          compression-level: 0
+
+  test:
+    needs: fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: signal-data
+          path: sig
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'data-*'
+          path: prices
+          merge-multiple: true
+          run-id: ${{ github.event.inputs.prices_run }}
+          github-token: ${{ github.token }}
+      - name: Strategy trades from the research-full branch
+        run: git clone -q --depth 1 -b research-full "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rf
+      - name: NIFTY 50 closes
+        run: |
+          node -e "
+          fetch('https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?range=11y&interval=1d',{headers:{'User-Agent':'Mozilla/5.0'}}).then(r=>r.json()).then(j=>{
+            const r=j.chart.result[0],c=r.indicators.quote[0].close;
+            const o=r.timestamp.map((t,i)=>[new Date(t*1000+19800e3).toISOString().slice(0,10),c[i]]).filter(x=>x[1]);
+            require('fs').writeFileSync('nifty.json',JSON.stringify(o)); console.log('nifty days',o.length);})"
+      - name: Test
+        env:
+          NODE_OPTIONS: --max-old-space-size=12000
+        run: node research/full/test_signals.mjs prices rf sig/deliv.json.gz sig/pit.json.gz nifty.json . 2>&1 | tee signals.log | tail -400
+      - name: Add results to research-full branch
+        run: |
+          cp signals.json signals.log sig/deliv.json.gz sig/pit.json.gz rf/ && cd rf
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add signals.json signals.log deliv.json.gz pit.json.gz && git commit -qm "Delivery and promoter-buying test $(date -u +%F)" && git push -q origin research-full
