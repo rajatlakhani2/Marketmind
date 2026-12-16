@@ -1,0 +1,49 @@
+name: PIT probe (temporary)
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import json, http.cookiejar, urllib.request
+          NSE="https://www.nseindia.com"; UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+          cj=http.cookiejar.CookieJar(); op=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+          def get(u, ref="/", acc="application/json, text/plain, */*", base=NSE):
+              req=urllib.request.Request(base+u, headers={"User-Agent":UA,"Accept":acc,"Accept-Language":"en-US,en;q=0.9","Referer":NSE+ref})
+              try:
+                  with op.open(req, timeout=40) as r: return r.status, r.read().decode("utf-8","replace")
+              except Exception as e: return getattr(e,"code",0), str(e)
+          print(get("/", acc="text/html")[0], get("/companies-listing/corporate-filings-insider-trading", acc="text/html")[0])
+          ref="/companies-listing/corporate-filings-insider-trading"
+          for u in ["/api/corporates-pit?index=equities&from_date=01-04-2026&to_date=30-04-2026",
+                    "/api/corporates-pit?index=equities&from_date=01-11-2026&to_date=30-11-2026",
+                    "/api/corporates-pit?index=equities&from_date=10-12-2026&to_date=16-12-2026",
+                    "/api/corporates-pit?index=equities",
+                    "/api/corporates-pit?index=equities&symbol=RELIANCE",
+                    "/api/corporates-pit?index=equities&symbol=RELIANCE&from_date=01-06-2026&to_date=16-12-2026",
+                    "/api/corporates-pit?index=sme&from_date=01-11-2026&to_date=30-11-2026",
+                    "/api/corporates-pit?index=equities&from_date=01-11-2026&to_date=30-11-2026&type=SDD",
+                    "/api/corporates-pit-sdd?index=equities&from_date=01-11-2026&to_date=30-11-2026",
+                    "/api/corporate-sast-reg29?index=equities&from_date=01-11-2026&to_date=30-11-2026",
+                    "/api/corporates/insider-trading?index=equities&from_date=01-11-2026&to_date=30-11-2026"]:
+              s,b=get(u, ref)
+              info=""
+              try:
+                  j=json.loads(b); rows=j.get("data",j) if isinstance(j,dict) else j
+                  if isinstance(j,dict): info+=f" keys={list(j.keys())[:8]}"
+                  if isinstance(rows,list):
+                      info+=f" rows={len(rows)}"
+                      if rows and isinstance(rows[0],dict):
+                          ds=sorted(str(r.get("date") or r.get("intimDt") or "") for r in rows); info+=f" dates {ds[0][:11]}..{ds[-1][:11]} first={json.dumps(rows[0])[:400]}"
+              except Exception: info=" "+b[:300].replace("\n"," ")
+              print(f"\n{u}\n  HTTP {s} len {len(b)}{info}")
+          # the page itself: which API does its JS call?
+          s,b=get(ref, acc="text/html"); import re
+          print("\npage api refs:", sorted(set(re.findall(r"/api/[A-Za-z0-9_\-/]+", b)))[:40])
+          for u in ["https://api.bseindia.com/BseIndiaAPI/api/InsiderTrade15/w?scripcode=&fromdt=20261101&todt=20261130"]:
+              try:
+                  req=urllib.request.Request(u, headers={"User-Agent":UA,"Referer":"https://www.bseindia.com/","Origin":"https://www.bseindia.com","Accept":"application/json"})
+                  b=urllib.request.urlopen(req,timeout=40).read().decode(); print("\nBSE", len(b), b[:600])
+              except Exception as e: print("\nBSE err", e)
+          PY
