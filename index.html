@@ -24,7 +24,7 @@
   <script src="js/library.js?v=14"></script>
   <script src="js/plain.js?v=2"></script>
   <script src="js/tiers.js?v=1"></script>
-  <script src="js/consensus.js?v=18"></script>
+  <script src="js/consensus.js?v=19"></script>
   <script src="js/account.js?v=23"></script>
   <script src="js/stockpicker.js?v=14"></script>
   <script src="js/mindguru.js?v=18"></script>
@@ -33,10 +33,10 @@
   <script src="js/fno.js?v=17"></script>
   <script src="js/events.js?v=14"></script>
   <script src="js/trading.js?v=18"></script>
-  <script src="js/scan.js?v=18"></script>
+  <script src="js/scan.js?v=19"></script>
   <script src="js/watchlist.js?v=21"></script>
   <script src="js/candlechart.js?v=21"></script>
-  <script src="js/stock.js?v=28"></script>
+  <script src="js/stock.js?v=29"></script>
   <script src="js/live.js?v=24"></script>
   <script src="js/optcalls.js?v=2"></script>
   <script src="js/corpact.js?v=2"></script>
@@ -49,7 +49,7 @@
   <script src="js/journal.js?v=4"></script>
   <script src="js/plan.js?v=4"></script>
   <script src="js/hub.js?v=1"></script>
-  <script src="js/kundli.js?v=12"></script>
+  <script src="js/kundli.js?v=13"></script>
   <script src="js/cockpit.js?v=8"></script>
   <script src="js/home.js?v=34"></script>
   <style>
@@ -1252,6 +1252,7 @@ body.is-offline #topbar::after { content: 'Offline · showing last loaded data';
 .kd-why p { margin: 0 0 6px; } .kd-lv { font-weight: 600; } .kd-checks { list-style: none; padding: 0; margin: 4px 0; font-size: .88rem; }
 .kd-bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; margin: 10px 0 4px; overflow: hidden; } .kd-bar { flex: 1; display: flex; align-items: flex-end; gap: 2px; height: 100%; position: relative; padding-bottom: 16px; }
 .kd-bar i { flex: 1; max-height: 100%; background: var(--accent); border-radius: 2px 2px 0 0; display: block; } .kd-bar i.p { background: var(--green); } .kd-bar i.p.neg { background: var(--red); }
+.kd-dbars { height: 56px; gap: 2px; } .kd-dbars .kd-bar { padding-bottom: 0; }
 .kd-bar small { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: .65rem; color: var(--text-muted); }
 .kd-key { display: inline-block; width: 10px; height: 10px; background: var(--accent); border-radius: 2px; } .kd-key.p { background: var(--green); }
 .kd-risk, .kd-rules, .kd-rec { list-style: none; padding: 0; margin: 0; font-size: .88rem; } .kd-risk li { margin: 4px 0; } .kd-risk li.red { color: var(--red); } .kd-risk li.amber { color: var(--yellow); }
@@ -2292,7 +2293,12 @@ class AnalysisEngine {
       const strategy = strategyId && !allMode ? strategies.find(s => s.id === strategyId) : null;
       const brain = allMode && window.MindGuru ? await MindGuru.getBrain() : null;
       const consensus = allMode && window.Consensus
-        ? Consensus.run({ md: marketData, ks: ks001, strategies, check: (c, d) => this.knowledge.checkConditionDetail(c, d), account: sizing.account, riskPercent: sizing.riskPercent, learned: brain ? brain.strategies : null })
+        ? await (async () => {
+            // delivery % and promoter buying are daily data: only used on the daily chart
+            const daily = timeframe === '1d';
+            if (daily && Consensus.loadFlow) await Consensus.loadFlow([symbol]).catch(() => {});
+            return Consensus.run({ md: marketData, ks: ks001, strategies, check: (c, d) => this.knowledge.checkConditionDetail(c, d), account: sizing.account, riskPercent: sizing.riskPercent, learned: brain ? brain.strategies : null, flow: daily && Consensus.flowFor ? Consensus.flowFor(symbol) : null });
+          })()
         : null;
       if (consensus && brain) consensus.brain = { generation: brain.generation, trades: brain.trades };
       const relevantConcepts = this._findRelevantConcepts(marketData, strategy, concepts);

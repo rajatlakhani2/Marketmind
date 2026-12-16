@@ -44,7 +44,9 @@
       htf: { tf: '1mo', candles: MarketData.aggregateByPeriod(hist, 'month') },
     });
     if (root.MindGuru && Date.now() - brainAt > 10 * 60e3) { brain = await MindGuru.getBrain().catch(() => null); brainAt = Date.now(); }
-    const cs = Consensus.run({ md, ks, strategies: k.strategies, check: (c, d) => k.checkConditionDetail(c, d), learned: brain ? brain.strategies : null });
+    if (Consensus.loadFlow) await Consensus.loadFlow([symbol]).catch(() => {});
+    const flow = Consensus.flowFor ? Consensus.flowFor(symbol) : null;   // delivery % and promoter buying (daily)
+    const cs = Consensus.run({ md, ks, strategies: k.strategies, check: (c, d) => k.checkConditionDetail(c, d), learned: brain ? brain.strategies : null, flow });
     return { md, ks, cs };
   }
 
@@ -109,6 +111,7 @@
     scan.running = true; scan.cancel = false; scan.done = 0;
     const list = await universe();
     scan.total = list.length;
+    if (root.Consensus && Consensus.loadFlow) await Consensus.loadFlow(list.map(s => s.symbol)).catch(() => {});
     const rows = [], failed = [];
     const queue = [...list];
     const worker = async () => {

@@ -26,7 +26,7 @@
     from52h: '% from 52-week high', volRatio: 'Volume ÷ 20-day average', pe: 'P/E', roe: 'ROE %', de: 'Debt ÷ equity',
     profitGrowth: 'Profit growth YoY %', promoter: 'Promoter holding %', pledge: 'Pledged %', delivery: 'Delivery %',
   };
-  function metrics(md, fund, deliv) {
+  function metrics(md, fund, deliv, promo) {
     const h = (md && md.priceHistory) || [], c = h.map(x => x.close), v = h.map(x => x.volume || 0), p = c[c.length - 1];
     const back = n => (c.length > n ? (p / c[c.length - 1 - n] - 1) * 100 : null);
     const hi = c.length ? Math.max(...c.slice(-252)) : null;
@@ -44,6 +44,9 @@
       profitGrowth: lastQ && yearAgo && lastQ.profit != null && yearAgo.profit ? (lastQ.profit / Math.abs(yearAgo.profit) - Math.sign(yearAgo.profit)) * 100 : null,
       promoter: fund && fund.holding && fund.holding[0] ? fund.holding[0].promoter : null,
       pledge: fund && fund.pledge ? fund.pledge.pct : null, delivery: deliv ? deliv.pct : null,
+      // money flow (full-market test, 17 Dec 2026): delivery vs the share's own 20-day normal, promoter buying in 90 days
+      delivNormal: deliv && deliv.normal != null ? deliv.normal : null, delivRel: deliv && deliv.rel != null ? deliv.rel : null,
+      delivLow: deliv && deliv.low != null ? !!deliv.low : null, promoterBuy: promo ? !!promo.bought : null, promoterBuyTotal: promo ? promo.total : null,
     };
   }
 
@@ -220,9 +223,9 @@
   // ---------- the kundli on the Stock page ----------
   async function enrich(sym, token) {
     const live = () => root.Stock && Stock.state().token === token;
-    const [fund, deliv, rec, ev, fo] = await Promise.all([
+    const [fund, flow, rec, ev, fo] = await Promise.all([
       j(`api/kundli.php?action=fundamentals&symbol=${encodeURIComponent(sym)}`).catch(e => ({ err: e.message })),
-      j(`api/kundli.php?action=delivery&symbol=${encodeURIComponent(sym)}`).catch(() => null),
+      j(`api/kundli.php?action=flow&symbol=${encodeURIComponent(sym)}`).catch(() => null),
       j(`api/mindguru.php?action=symbol&symbol=${encodeURIComponent(sym)}`).catch(() => null),
       j(`api/events.php?action=stock&symbol=${encodeURIComponent(sym)}`).catch(() => null),
       foPicture(sym).catch(e => ({ err: e.message })),
@@ -234,6 +237,8 @@
       if (msg && live()) put('kd-swing', `<p class="kd-swing">${msg}</p>`);
     }).catch(() => {});
     if (!live()) return;
+    const deliv = flow && flow.delivery ? flow.delivery : null;
+    drawFlow(flow);
     drawFund(fund);
     drawPeers(sym, fund).catch(() => put('kd-peers', '<p class="muted">Peers show after the first evening scan.</p>'));
     drawFo(fo);
@@ -242,7 +247,7 @@
     let st = Stock.state();
     for (let i = 0; i < 60 && live() && !(st.md['1d'] && st.calls['1d'] && st.calls['1w'] && st.cs !== undefined); i++) { await wait(500); st = Stock.state(); }
     if (!live()) return;
-    const m = metrics(st.md['1d'], fund && !fund.err ? fund : null, deliv);
+    const m = metrics(st.md['1d'], fund && !fund.err ? fund : null, deliv, flow && flow.promoter);
     drawRules(m);
     const risk = riskFlags(m, fund, deliv, ev);
     drawRisk(risk);
@@ -264,7 +269,8 @@
   function verdict(st, m, risk) {
     const c = st.cs && st.cs.conclusion, d = st.calls['1d'] || {}, w = st.calls['1w'] || {}, mk = root.Tiers && Tiers.market ? Tiers.market() : null;
     // the swing breakout from the research (trend template + close above the 20-day high, NIFTY above its 200-day) counts as a tested buy signal
-    const sw = m.trendTemplate === 1 && m.breakout20 === 1 && (!mk || mk.above200), long = !!((c && c.tone === 'long') || sw);
+    // a breakout on a day of low delivery (well below the share's normal) is not counted: such buys did clearly worse in the test
+    const sw = m.trendTemplate === 1 && m.breakout20 === 1 && (!mk || mk.above200) && m.delivLow !== true, long = !!((c && c.tone === 'long') || sw);
     const checks = [
       ['A tested strategy gives a buy signal' + (sw ? ' (trend-template breakout)' : ''), c || sw ? long : null, 20],
       ['Daily trend is up', d.trend ? d.trend === 'Bullish' : null, 8],
@@ -275,7 +281,9 @@
       ['RSI is not overbought (below 70)', m.rsi != null ? m.rsi < 70 : null, 5],
       ['NIFTY is above its 200-day average', mk ? mk.above200 : null, 10],
       ['Profit is growing year on year', m.profitGrowth != null ? m.profitGrowth > 0 : null, 7],
-      ['Delivery is 40% or more (real buying)', m.delivery != null ? m.delivery >= 40 : null, 5],
+      ['Delivery is not well below its normal today' + (m.delivery != null && m.delivNormal != null ? ` (${num(m.delivery, 0)}% vs ${num(m.delivNormal, 0)}%)` : ''), m.delivLow != null ? !m.delivLow : null, 8],
+      // a bonus only: most shares have no promoter buying, which is not a bad sign
+      ['Promoters bought shares in the market in the last 90 days', m.promoterBuy ? true : null, 8],
     ];
     const red = risk.filter(r => r[0] === 'red');
     // weighted score out of 100: each check counts by its weight (unknown ones are left out), minus 15 for every red risk flag
@@ -304,6 +312,28 @@
       <p class="citation">The score shows how many checks agree, not the chance of profit: in 10 years of testing the breakout setup won about 4 trades in 10 and made money only through a few big winners. For information, not investment advice. The verdict combines the back-tested strategies with trend, valuation, ownership and risk checks.</p>`);
     const b = document.querySelector('[data-kdmode]');
     if (b) b.onclick = () => { try { localStorage.setItem('kd_mode', mode === 'expert' ? 'simple' : 'expert'); } catch { /* ignore */ } drawVerdict(v, m); };
+  }
+
+  // ---------- delivery % and promoter buying ----------
+  function drawFlow(f) {
+    const d = f && f.delivery, p = f && f.promoter;
+    let h = '';
+    if (d && d.pct != null) {
+      const hist = (d.hist || []).filter(x => x[1] != null), max = Math.max(100, ...hist.map(x => x[1]));
+      const tone = d.low ? 'down' : d.rel != null && d.rel >= 10 ? 'up' : '';
+      h += `<div class="money-total"><div><span>Delivery today</span><b class="${tone}">${num(d.pct, 1)}%</b></div><div><span>Normal (20-day average)</span><b>${d.normal != null ? num(d.normal, 1) + '%' : '—'}</b></div><div><span>Delivered qty vs normal</span><b>${d.qtyX != null ? num(d.qtyX, 1) + '×' : '—'}</b></div></div>`;
+      if (hist.length > 3) h += `<div class="kd-bars kd-dbars" title="Delivery % on each of the last ${hist.length} trading days">${hist.map(([dt, v], i) => `<div class="kd-bar" title="${esc(dt)}: ${num(v, 1)}%"><i class="${i === hist.length - 1 ? (d.low ? 'neg p' : 'p') : ''}" style="height:${Math.min(100, Math.max(2, v / max * 100))}%"></i></div>`).join('')}</div>`;
+      h += `<p class="small ${tone}">${d.low ? `⚠️ Low delivery: ${num(-d.rel, 0)} points below normal, so most of today's volume was intraday trading. Breakout buys on such days did clearly worse in the 10-year test, so they are not counted today.` : d.rel != null && d.rel >= 10 ? '✓ Delivery well above normal: buyers are taking shares home.' : 'Delivery is around its normal.'}</p>`;
+      h += `<p class="muted small">NSE delivery file of ${esc(d.date)}. Shares that trade with under 30% delivery also did worse over the next month on average.</p>`;
+    } else h += `<p class="muted">Delivery data not available${d && d.note ? ': ' + esc(d.note) : ''}.</p>`;
+    h += '<h4>Promoter buying (last 90 days)</h4>';
+    if (p && p.bought) {
+      h += `<p class="up">✓ Promoters bought about ${cr(p.total)} of shares in the market. Trend buys with promoter buying did better in the test, so they count more.</p><table class="screener-table"><thead><tr><th>Disclosed</th><th>Promoter</th><th>Value</th><th>% of equity</th></tr></thead><tbody>${p.buys.map(b => `<tr><td>${esc(b.date)}</td><td>${esc(b.who)}</td><td>${b.value >= 1e7 ? cr(b.value) : '₹' + num(b.value / 1e5, 1) + ' lakh'}</td><td>${b.pct != null ? num(b.pct, 2) + '%' : '—'}</td></tr>`).join('')}</tbody></table>`;
+    } else if (p) h += `<p class="muted">No promoter market buying disclosed in the last 90 days${p.complete ? '' : ' (part of NSE\'s feed could not be read)'}.</p>`;
+    else h += '<p class="muted">Insider-trading data not available right now.</p>';
+    if (p && p.sold > 0) h += `<p class="muted small">Promoters also sold about ${p.sold >= 1e7 ? cr(p.sold) : '₹' + num(p.sold / 1e5, 1) + ' lakh'} in this period (shown for information: promoter selling was not a useful warning in the test).</p>`;
+    h += '<p class="muted small">Source: NSE insider-trading disclosures (SEBI PIT). Transfers between promoters and allotments are left out.</p>';
+    put('kd-flow', h);
   }
 
   function drawFund(f) {

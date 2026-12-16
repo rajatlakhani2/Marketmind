@@ -4,6 +4,8 @@
 // GET ?action=fundamentals&symbol=TCS -> { price, q: [{period, revenue, profit, eps}], pe, epsTtm, roe, de, debt, equity,
 //                                         holding: [{date, promoter, public}], pledge: {pct, date}|null, notes }
 // GET ?action=delivery&symbol=TCS     -> { date, pct, qty, traded }   (NSE daily file "sec_bhavdata_full")
+// GET ?action=flow&symbol=TCS        -> { delivery: { date, pct, normal (20-day avg), rel, low, qtyX, hist }, promoter: { bought, total, buys, sold, last } }
+// GET ?action=flow_many&symbols=A,B   -> { date, rows: { A: { low, pct, normal, rel, pb, pbTotal } } }   (up to 300 symbols)
 // GET ?action=mf_search&q=parag       -> { funds: [{code, name}] }    (mfapi.in)
 // GET ?action=mf&code=122639          -> { meta, nav: [[YYYY-MM-DD, nav], ...] oldest first }
 // Amounts from Yahoo are in rupees; P/E uses the last four quarters' diluted EPS.
@@ -35,10 +37,10 @@ function kd_get(string $url, array $headers = [], bool $cookies = false, int $ti
     $b = curl_exec($ch); $s = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
     return [$s, $b === false ? '' : (string) $b];
 }
-function kd_nse(string $path, string $warm): ?array {
+function kd_nse(string $path, string $warm, int $timeout = 20): ?array {
     $h = ['Accept: application/json, text/plain, */*', 'Referer: ' . KD_NSE . $warm];
-    [$s, $b] = kd_get(KD_NSE . $path, $h, true);
-    if ($s !== 200) { kd_get(KD_NSE . '/', ['Accept: text/html'], true); kd_get(KD_NSE . $warm, ['Accept: text/html'], true); [$s, $b] = kd_get(KD_NSE . $path, $h, true); }
+    [$s, $b] = kd_get(KD_NSE . $path, $h, true, $timeout);
+    if ($s !== 200) { kd_get(KD_NSE . '/', ['Accept: text/html'], true); kd_get(KD_NSE . $warm, ['Accept: text/html'], true); [$s, $b] = kd_get(KD_NSE . $path, $h, true, $timeout); }
     $j = json_decode($b, true);
     return $s === 200 && is_array($j) ? $j : null;
 }
@@ -121,11 +123,13 @@ function kd_delivery_map(): ?array {
     return null;
 }
 
+require __DIR__ . '/lib/flow.php';
+
 $action = (string) ($_GET['action'] ?? '');
 try {
     mm_require_user();
     $sym = strtoupper(trim((string) ($_GET['symbol'] ?? '')));
-    if (in_array($action, ['fundamentals', 'delivery'], true) && !preg_match('/^[A-Z0-9&\-]{1,20}$/', $sym)) mm_json(400, ['error' => 'Invalid symbol']);
+    if (in_array($action, ['fundamentals', 'delivery', 'flow'], true) && !preg_match('/^[A-Z0-9&\-]{1,20}$/', $sym)) mm_json(400, ['error' => 'Invalid symbol']);
 
     if ($action === 'fundamentals') {
         if (!($d = kd_cache_get("fund|$sym", 6 * 3600))) { $d = kd_fundamentals($sym) + ['at' => time()]; kd_cache_put("fund|$sym", $d); }
@@ -136,6 +140,26 @@ try {
         if (!$m) mm_json(200, ['pct' => null, 'note' => 'NSE daily file not reachable from the server']);
         $r = $m['rows'][$sym] ?? null;
         mm_json(200, $r ? ['date' => $m['date'], 'pct' => $r[0], 'qty' => $r[1], 'traded' => $r[2], 'turnoverLakh' => $r[3]] : ['date' => $m['date'], 'pct' => null, 'note' => 'not in the EQ series that day']);
+    }
+    if ($action === 'flow') {
+        @ini_set('memory_limit', '512M');
+        $dl = null; $pr = null; $err = [];
+        try { $dl = flow_deliv_for(flow_delivery(), $sym); } catch (Throwable $e) { $err[] = 'delivery: ' . $e->getMessage(); }
+        try { $pr = flow_promo_for(flow_promoters(), $sym); } catch (Throwable $e) { $err[] = 'promoters: ' . $e->getMessage(); }
+        mm_json(200, ['symbol' => $sym, 'delivery' => $dl, 'promoter' => $pr, 'errors' => $err]);
+    }
+    if ($action === 'flow_many') {
+        @ini_set('memory_limit', '512M');
+        $syms = array_slice(array_values(array_filter(array_map(fn($x) => strtoupper(trim($x)), explode(',', (string) ($_GET['symbols'] ?? ''))), fn($x) => preg_match('/^[A-Z0-9&\-]{1,20}$/', $x))), 0, 300);
+        $all = null; $pp = ['rows' => []];
+        try { $all = flow_delivery(); } catch (Throwable $e) { /* delivery not available */ }
+        try { $pp = flow_promoters(); } catch (Throwable $e) { /* promoter feed not available */ }
+        $rows = [];
+        foreach ($syms as $x) {
+            $d = flow_deliv_for($all, $x); $p = flow_promo_for($pp, $x);
+            $rows[$x] = ['low' => $d ? (bool) ($d['low'] ?? false) : null, 'pct' => $d['pct'] ?? null, 'normal' => $d['normal'] ?? null, 'rel' => $d['rel'] ?? null, 'pb' => $p['bought'], 'pbTotal' => $p['total']];
+        }
+        mm_json(200, ['date' => $all['date'] ?? null, 'rows' => $rows]);
     }
     if ($action === 'mf_search') {
         $q = trim((string) ($_GET['q'] ?? ''));

@@ -250,7 +250,35 @@
     return { tier: t.tier, tierLabel: t.label, tierWeight: blocked ? 0 : t.weight, shortBlocked: blocked && t.weight > 0 };
   }
 
-  function run({ md, ks, strategies, check, account, riskPercent, learned, tiers, market }) {
+  // ---------- money flow (delivery % and promoter buying) ----------
+  // From the full-market test of 17 Dec 2026 (research-full branch, SIGNALS.md): the trend strategies' buys did clearly
+  // worse on days when delivery was well below the share's own 20-day normal (+0.00R / +0.04R vs +0.08R / +0.11R), and
+  // better when promoters had bought in the market in the 90 days before (+0.14R / +0.16R vs +0.02R / +0.07R).
+  // So on a low-delivery day these buys are not counted, and with promoter buying their vote counts 1.5x (max 1).
+  // Daily data only: callers pass flow for the daily chart of a live share, never for back-tests or intraday.
+  const TREND_IDS = new Set(['lib_s_golden_cross', 'lib_s_high52', 'lib_s_donchian20']);
+  const FLOW = new Map();   // SYMBOL -> { at, data }
+  const flowKey = sym => String(sym || '').toUpperCase().replace(/^NSE:/, '').replace(/\.(NS|BO)$/, '');
+  async function loadFlow(symbols) {
+    const need = [...new Set((symbols || []).map(flowKey).filter(x => /^[A-Z0-9&-]{1,20}$/.test(x)))].filter(x => { const h = FLOW.get(x); return !h || Date.now() - h.at > 30 * 60e3; });
+    for (let i = 0; i < need.length; i += 150) {
+      const part = need.slice(i, i + 150);
+      try {
+        const r = await fetch(`api/kundli.php?action=flow_many&symbols=${encodeURIComponent(part.join(','))}`, { credentials: 'same-origin' });
+        const j = r.ok ? await r.json() : null;
+        for (const x of part) FLOW.set(x, { at: Date.now(), data: j && j.rows && j.rows[x] ? { ...j.rows[x], date: j.date } : null });
+      } catch (e) { for (const x of part) FLOW.set(x, { at: Date.now(), data: null }); }
+    }
+  }
+  const flowFor = sym => { const h = FLOW.get(flowKey(sym)); return h ? h.data : null; };
+  function applyFlow(r, flow) {
+    if (!flow || !TREND_IDS.has(r.id) || r.side !== 'long' || !(r.tierWeight > 0)) return r;
+    if (flow.low) return { ...r, tierWeight: 0, weight: 0, counted: false, flowNote: `low delivery today (${flow.pct}% vs normal ${flow.normal}%)` };
+    if (flow.pb) { const w = Math.min(1, r.weight * 1.5); return w > r.weight ? { ...r, weight: w, flowNote: 'promoters bought in the last 90 days' } : r; }
+    return r;
+  }
+
+  function run({ md, ks, strategies, check, account, riskPercent, learned, tiers, market, flow }) {
     const c = md.priceHistory || [];
     const a = atr(c) || md.price * 0.02;
     const results = (strategies || []).map(s => {
@@ -275,8 +303,18 @@
         status, met, total: checkable.length, unchecked: conds.length - checkable.length, conditions: conds, plan,
         learned: lr, mgWeight: mg, ...tr, counted: tr.tierWeight > 0, weight: tr.tierWeight * mg,
       };
-    });
+    }).map(r => applyFlow(r, flow));
     const conclusion = conclude({ md, ks, results, a, account, riskPercent });
+    if (flow) {
+      conclusion.flow = flow;
+      const lowSkipped = results.filter(r => r.status === 'Active' && r.flowNote && r.counted === false).map(r => r.name);
+      const boosted = results.filter(r => r.status === 'Active' && r.flowNote && r.counted !== false).map(r => r.name);
+      const notes = [];
+      if (lowSkipped.length) notes.push(`Not counted today because delivery is low (${flow.pct}% vs its normal ${flow.normal}%): ${lowSkipped.join(', ')}.`);
+      if (boosted.length) notes.push(`Promoters bought shares in the market in the last 90 days, so ${boosted.join(', ')} count${boosted.length > 1 ? '' : 's'} more.`);
+      if (notes.length && conclusion.summary) conclusion.summary += ' ' + notes.join(' ');
+      conclusion.flowNotes = notes;
+    }
     conclusion.mindguru = mindguruView(conclusion, results, learned);
     return { results, conclusion };
   }
@@ -382,5 +420,5 @@
     };
   }
 
-  root.Consensus = { run, atr, LEVELS, learnedFor, tierFor };
+  root.Consensus = { run, atr, LEVELS, learnedFor, tierFor, loadFlow, flowFor, TREND_IDS };
 })(typeof window !== 'undefined' ? window : globalThis);

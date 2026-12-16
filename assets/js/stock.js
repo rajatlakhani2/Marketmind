@@ -105,7 +105,7 @@
       </div>
       <div id="kd-verdict" class="kd-verdict"><div class="skeleton" style="height:90px"></div></div>
       <div id="kd-swing"></div>
-      <nav class="kd-sections" aria-label="Sections">${[['top', 'Overview'], ['#st-tfs', 'Chart'], ['#kd-fund', 'Fundamentals'], ['#kd-fo', 'F&amp;O'], ['#kd-peers', 'Peers'], ['#kd-risk', 'Risk'], ['#kd-rules', 'My rules'], ['#st-matrix', 'Timeframes'], ['#st-events', 'Events & news']].map(([t, l], i) => `<button type="button" data-jump="${t}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</nav>
+      <nav class="kd-sections" aria-label="Sections">${[['top', 'Overview'], ['#st-tfs', 'Chart'], ['#kd-flow', 'Delivery'], ['#kd-fund', 'Fundamentals'], ['#kd-fo', 'F&amp;O'], ['#kd-peers', 'Peers'], ['#kd-risk', 'Risk'], ['#kd-rules', 'My rules'], ['#st-matrix', 'Timeframes'], ['#st-events', 'Events & news']].map(([t, l], i) => `<button type="button" data-jump="${t}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</nav>
       <div class="st-grid">
         <div class="st-main">
           <section class="card st-card st-o1">
@@ -116,6 +116,10 @@
           <section class="card st-card st-o4">
             <div class="st-card-head"><h3>Tested strategies · daily</h3><span class="muted small">Proven counts fully, Watch half</span></div>
             <div id="st-tested"><div class="skeleton"></div></div>
+          </section>
+          <section class="card st-card st-o4">
+            <div class="st-card-head"><h3>Delivery & promoter buying</h3><span class="muted small">NSE · tested on 10 years</span></div>
+            <div id="kd-flow"><div class="skeleton"></div></div>
           </section>
           <section class="card st-card st-o4">
             <div class="st-card-head"><h3>Fundamentals & ownership</h3><span class="muted small">Yahoo Finance · NSE</span></div>
@@ -314,7 +318,8 @@
       const price = livePrice(md);
       const ks = KS001.analyze({ price, ltf: { tf: '1d', candles: hist }, itf: { tf: '1w', candles: MarketData.aggregateByPeriod(hist, 'week') }, htf: { tf: '1mo', candles: MarketData.aggregateByPeriod(hist, 'month') } });
       const [brain] = await Promise.all([root.MindGuru ? MindGuru.getBrain().catch(() => null) : null, root.Tiers ? Tiers.ready() : null]);
-      const cs = Consensus.run({ md: { ...md, price }, ks, strategies: k.strategies, check: (c, d) => k.checkConditionDetail(c, d), learned: brain ? brain.strategies : null });
+      if (Consensus.loadFlow) await Consensus.loadFlow([S.symbol]).catch(() => {});
+      const cs = Consensus.run({ md: { ...md, price }, ks, strategies: k.strategies, check: (c, d) => k.checkConditionDetail(c, d), learned: brain ? brain.strategies : null, flow: Consensus.flowFor ? Consensus.flowFor(S.symbol) : null });
       S.cs = cs;
       if (token !== S.token || !box()) return;
       const c = cs.conclusion;
