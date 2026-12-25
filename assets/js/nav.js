@@ -64,7 +64,7 @@
     const draw = () => {
       const groups = ALL_GROUPS.filter(g => g.id !== 'home').sort((a, b) => p.order.indexOf(a.id) - p.order.indexOf(b.id));
       ov.innerHTML = `<div class="modal modal-wide"><button class="modal-close" data-x>&times;</button><h3>Settings: theme and tabs</h3>
-        <label class="auth-text">Layout <select id="nv-layout"><option value="classic">Classic</option><option value="kundli">Simple (search first)</option></select></label>
+        <label class="auth-text">Home layout <select id="nv-layout"><option value="visual">Visual (market mood, tiles and charts)</option><option value="classic">Classic (all cards, overview at the bottom)</option><option value="kundli">Search first (only the essentials)</option></select></label>
         <label class="auth-text">Theme <select id="nv-theme"><option value="auto">Follow phone (light by day, dark at night)</option><option value="a">A · Clean light</option><option value="b">B · Pro dark</option><option value="c">C · Soft colour</option><option value="cb">Colour-blind safe</option></select></label>
         <p class="auth-text">Move tabs up or down. Untick a page to hide it; ★ pins it to a Favourites tab at the front.</p>
         <ul class="cust-list">${groups.map((g, i) => `<li class="cust-group"><b>${esc(g.label)}</b><span><button class="btn-secondary btn-small" data-up="${g.id}" ${i ? '' : 'disabled'}>↑</button><button class="btn-secondary btn-small" data-dn="${g.id}" ${i < groups.length - 1 ? '' : 'disabled'}>↓</button></span>
@@ -72,7 +72,7 @@
         <button class="btn-secondary" data-reset>Reset to default</button> <button class="btn-primary" data-x>Done</button></div>`;
       let saved = theme; try { saved = JSON.parse(localStorage.getItem(TKEY)) === 'auto' ? 'auto' : theme; } catch { /* default */ }
       ov.querySelector('#nv-theme').value = saved;
-      let lay = 'classic'; try { lay = JSON.parse(localStorage.getItem('marketmind_layout')) || 'classic'; } catch { /* default */ }
+      let lay = 'visual'; try { lay = JSON.parse(localStorage.getItem('marketmind_layout')) || 'visual'; } catch { /* default */ }
       ov.querySelector('#nv-layout').value = lay;
       ov.querySelector('#nv-layout').onchange = e => { try { localStorage.setItem('marketmind_layout', JSON.stringify(e.target.value)); } catch { /* ignore */ } if (root.Account) Account.saveSetting('marketmind_layout', e.target.value); const hp = document.getElementById('page-dashboard'); if (hp && hp.classList.contains('active')) go('dashboard'); };
       ov.querySelector('#nv-theme').onchange = e => { try { localStorage.setItem(TKEY, JSON.stringify(e.target.value)); } catch { /* ignore */ } if (root.Account) Account.saveSetting(TKEY, e.target.value); applyTheme(); };

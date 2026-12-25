@@ -473,8 +473,10 @@
     if (!S.loaded) container.innerHTML = '<p class="muted" style="padding:16px;">Loading your watchlist…</p>';
     try { S.items = (await call('list')).items; S.loaded = true; } catch (e) { if (!S.loaded) { container.innerHTML = `<div class="data-warning">${esc(e.message)}</div>`; return; } }
     const missing = S.items.some(it => !S.rows.has(it.symbol));
-    await Promise.all([resultsDates(), loadTrack(true)]);
+    // show the list straight away; results dates and the track record (NSE, can be slow) fill in after
     render(container);
+    await Promise.all([resultsDates().catch(() => {}), loadTrack(true).catch(() => {})]);
+    if (document.body.contains(container)) render(container);
     startLoop();
     // Fresh calls when the page opens (if the last check is more than a minute old, or a stock is new)
     if (missing || Date.now() - S.lastRun > 60e3) refreshAll(container);

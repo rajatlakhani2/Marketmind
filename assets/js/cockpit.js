@@ -23,6 +23,21 @@
     ['warn', 'Careful', 'smaller size, only the strongest setups'],
     ['down', 'Stay out', 'no new buys while NIFTY is below its 200-day average'],
   ];
+  // Plain words for the big market-mood card on the visual Home
+  const MOOD_SAY = [
+    ['Good time to buy', 'NIFTY is in an uptrend. Normal position size on good setups.', '↗'],
+    ['Be careful', 'The trend is mixed. Take smaller positions and only the strongest setups.', '!'],
+    ['Stay out', 'NIFTY is below its 200-day average. No new buys until it climbs back above.', '✋'],
+  ];
+  const visualHome = () => { try { const l = JSON.parse(localStorage.getItem('marketmind_layout')); return !l || l === 'visual'; } catch { return true; } };
+  // Small line chart of closes (SVG), coloured by the move over the period
+  function spark(c, w = 160, h = 44) {
+    if (!c || c.length < 2) return '';
+    const lo = Math.min(...c), hi = Math.max(...c), sx = w / (c.length - 1), sy = hi > lo ? (h - 4) / (hi - lo) : 0;
+    const pts = c.map((v, i) => `${(i * sx).toFixed(1)},${(h - 2 - (v - lo) * sy).toFixed(1)}`).join(' ');
+    const up = c[c.length - 1] >= c[0];
+    return `<svg class="spark ${up ? 'up' : 'down'}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  }
   async function mood(el) {
     try {
       const [n, v] = await Promise.all([j('api/chart.php?symbol=%5ENSEI&interval=1d&range=1y'), j('api/chart.php?symbol=%5EINDIAVIX&interval=1d&range=5d').catch(() => null)]);
@@ -30,9 +45,22 @@
       const s50 = avg(c, 50, i), s200 = avg(c, 200, i), s200ago = avg(c, 200, i - 20);
       const vix = v ? closesOf(v).slice(-1)[0] : null;
       let lvl = s200 == null ? 1 : last < s200 ? 2 : (last < s50 || s50 < s200 || (s200ago && s200 < s200ago)) ? 1 : 0;
-      if (vix > 20 && lvl < 2) lvl++;
-      const [cls, label, hint] = MOODS[lvl];
+      const vixUp = vix > 20 && lvl < 2;
+      if (vixUp) lvl++;
+      const [cls, label, hint0] = MOODS[lvl];
+      // say why, in the words of the actual reason (a high VIX can lower the mood even when NIFTY is above its averages)
+      const why = s200 != null && last < s200 ? 'NIFTY is below its 200-day average' : vixUp ? `fear is high (India VIX ${vix.toFixed(1)}, above 20)` : last < s50 ? 'NIFTY is below its 50-day average' : s50 < s200 ? 'the 50-day average is below the 200-day' : s200ago && s200 < s200ago ? 'the 200-day average is falling' : '';
+      const hint = lvl === 2 && !(s200 != null && last < s200) ? `no new buys while ${why}` : hint0;
       document.body.dataset.mood = cls;
+      if (visualHome()) {
+        const [big, say0, icon] = MOOD_SAY[lvl], say = lvl === 0 ? say0 : `${why ? why.charAt(0).toUpperCase() + why.slice(1) + '. ' : ''}${lvl === 2 ? 'No new buys for now.' : 'Take smaller positions and only the strongest setups.'}`, chg = c.length > 1 ? (last / c[i - 1] - 1) * 100 : null, fmt = v => Math.round(v).toLocaleString('en-IN');
+        const fact = (ok, yes, no) => `<span class="mh-fact ${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${ok ? yes : no}</span>`;
+        el.innerHTML = `<div class="mood mood-hero mood-${cls}">
+          <div class="mh-main"><span class="mh-icon" aria-hidden="true">${icon}</span><div><small class="mh-k">Market mood today</small><b class="mh-label">${big}</b><p class="mh-say">${say}</p></div></div>
+          <div class="mh-nifty"><small>NIFTY 50</small><b>${fmt(last)}</b><span class="${chg > 0 ? 'up' : chg < 0 ? 'down' : ''}">${chg == null ? '' : `${chg > 0 ? '▲ +' : chg < 0 ? '▼ ' : ''}${chg.toFixed(2)}% today`}</span>${spark(c.slice(-126))}<small class="muted">last 6 months</small></div>
+          <div class="mh-facts">${fact(last > s50, `Above its 50-day average (${fmt(s50)})`, `Below its 50-day average (${fmt(s50)})`)}${s200 ? fact(last > s200, `Above its 200-day average (${fmt(s200)})`, `Below its 200-day average (${fmt(s200)})`) : ''}${vix ? fact(vix <= 20, `Calm: VIX ${vix.toFixed(1)}`, `Nervous: VIX ${vix.toFixed(1)}`) : ''}</div></div>`;
+        return;
+      }
       el.innerHTML = `<div class="mood mood-${cls}"><i class="mood-dot"></i><b>${label}</b><span>${hint}</span>
         <small>NIFTY ${Math.round(last).toLocaleString('en-IN')} · 50-DMA ${Math.round(s50).toLocaleString('en-IN')} · 200-DMA ${s200 ? Math.round(s200).toLocaleString('en-IN') : '—'}${vix ? ` · VIX ${vix.toFixed(1)}` : ''}</small></div>`;
     } catch { el.innerHTML = ''; }
@@ -153,7 +181,8 @@
       if (root.Plan) Plan.render({ holdings: [], connected: false, live: false });
       xray(document.querySelector('#home-xray .home-card-body')); goal(document.querySelector('#home-goal .home-card-body'), {});
       const ce = document.querySelector('#home-cash .home-card-body'); if (ce) ce.innerHTML = '<p class="home-empty">Shows once a broker account is connected today.</p>';
-      el.innerHTML = `<p class="home-empty">${b.main || b.accounts.length ? 'Log in to your broker accounts for today to see your money here.' : 'Add your broker account under <b>Broker accounts</b> (your name, top right) to see holdings and P&amp;L here.'}</p>`;
+      el.innerHTML = `<div class="cta-empty"><span class="cta-icon" aria-hidden="true">₹</span><div><b>${b.main || b.accounts.length ? 'Log in to see your money' : 'Connect your broker'}</b><p>${b.main || b.accounts.length ? 'Log in to your broker accounts for today to see holdings, P&amp;L, cash and the portfolio check-up here.' : 'Add your broker account under <b>Broker accounts</b> (your name, top right) to see holdings, P&amp;L, cash and the portfolio check-up here.'}</p>
+        ${b.main && !b.main.connectedToday ? '<a class="btn-primary btn-small" href="api/breeze.php?action=login">Log in to ICICI</a>' : ''}</div></div>`;
       return;
     }
     const syms = new Set();
@@ -200,10 +229,15 @@
 
   async function render(el) {
     const ctx = {};
-    el.innerHTML = '<div id="ck-check"></div><div id="ck-mood"></div><div id="ck-today"></div><p class="ck-tools"><button type="button" class="link-btn" data-speak>🔊 Hear summary</button> <button type="button" class="link-btn" data-snap>Share snapshot</button></p>';
+    el.innerHTML = visualHome()
+      ? '<div id="ck-mood"><div class="mood mood-hero skeleton" style="min-height:150px"></div></div><div id="ck-today"></div><details class="ck-check-wrap"><summary>Before the open · a 30-second checklist</summary><div id="ck-check"></div></details><p class="ck-tools"><button type="button" class="link-btn" data-speak>🔊 Hear summary</button> <button type="button" class="link-btn" data-snap>Share snapshot</button></p>'
+      : '<div id="ck-check"></div><div id="ck-mood"></div><div id="ck-today"></div><p class="ck-tools"><button type="button" class="link-btn" data-speak>🔊 Hear summary</button> <button type="button" class="link-btn" data-snap>Share snapshot</button></p>';
     if (root.UX) { UX.checklist(el.querySelector('#ck-check')); el.querySelector('[data-speak]').onclick = UX.speak; el.querySelector('[data-snap]').onclick = UX.snapshot; }
     mood(el.querySelector('#ck-mood'));
     await today(el.querySelector('#ck-today'), ctx);
+    // No broker connected today: the visual Home folds the four portfolio cards into the 'My money' card
+    const b = ctx.brokers, connected = !!(b && ((b.main && b.main.connectedToday) || (b.accounts || []).some(a => a.connectedToday) || (b.shared || []).some(a => a.connectedToday)));
+    const grid = document.getElementById('home-grid'); if (grid) grid.classList.toggle('no-broker', !connected);
     const m = document.querySelector('#home-money .home-card-body');
     if (m) money(m, ctx);
     const r = document.querySelector('#home-risk .home-card-body');

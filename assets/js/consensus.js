@@ -264,10 +264,11 @@
     for (let i = 0; i < need.length; i += 150) {
       const part = need.slice(i, i + 150);
       try {
-        const r = await fetch(`api/kundli.php?action=flow_many&symbols=${encodeURIComponent(part.join(','))}`, { credentials: 'same-origin' });
+        const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 5000) : null;
+        const r = await fetch(`api/kundli.php?action=flow_many&symbols=${encodeURIComponent(part.join(','))}`, { credentials: 'same-origin', signal: ac ? ac.signal : undefined }).finally(() => tm && clearTimeout(tm));
         const j = r.ok ? await r.json() : null;
         for (const x of part) FLOW.set(x, { at: Date.now(), data: j && j.rows && j.rows[x] ? { ...j.rows[x], date: j.date } : null });
-      } catch (e) { for (const x of part) FLOW.set(x, { at: Date.now(), data: null }); }
+      } catch (e) { for (const x of part) FLOW.set(x, { at: Date.now() - 25 * 60e3, data: null }); }   // retry in 5 minutes
     }
   }
   const flowFor = sym => { const h = FLOW.get(flowKey(sym)); return h ? h.data : null; };

@@ -60,9 +60,12 @@
   ];
   const LKEY = 'marketmind_home_layout';
   const isKundli = () => { try { return JSON.parse(localStorage.getItem('marketmind_layout')) === 'kundli'; } catch { return false; } };
+  // Visual (default since Dec 2026): market mood first, then indices, today's ideas, sectors as tiles and the share map
+  const isVisual = () => { try { const l = JSON.parse(localStorage.getItem('marketmind_layout')); return !l || l === 'visual'; } catch { return true; } };
+  const IDEAS = ['home-swing', 'home-rules'];
   function layout(admin) {
     let saved = {}; try { saved = JSON.parse(localStorage.getItem(LKEY)) || {}; } catch { /* default */ }
-    let lay = 'classic'; try { lay = JSON.parse(localStorage.getItem('marketmind_layout')) || 'classic'; } catch { /* default */ }
+    let lay = 'visual'; try { lay = JSON.parse(localStorage.getItem('marketmind_layout')) || 'visual'; } catch { /* default */ }
     const simple = ['home-swing', 'home-rules', 'home-money', 'home-watch'];
     const order = saved.order || [], hidden = new Set(saved.hidden || (lay === 'kundli' ? CARDS.map(c => c.id).filter(id => !simple.includes(id)) : admin ? [] : ['home-mg']));
     return CARDS.filter(c => admin || !c.admin)
@@ -92,12 +95,23 @@
   }
 
   async function renderPage(container) {
+    // one-time move to the new visual Home (Dec 2026); Classic stays available under Settings → Home layout
+    try {
+      if (!localStorage.getItem('mm_visual_home_v1')) {
+        localStorage.setItem('mm_visual_home_v1', '1');
+        if (JSON.parse(localStorage.getItem('marketmind_layout')) === 'classic') { localStorage.setItem('marketmind_layout', JSON.stringify('visual')); if (root.Account) Account.saveSetting('marketmind_layout', 'visual'); }
+      }
+    } catch { /* ignore */ }
     const u = root.Account && Account.user;
     const h = istNow().getUTCHours();
     const hello = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
     const name = u ? String(u.displayName || u.username || '').split(' ')[0] : '';
     const open = marketOpen();
     const admin = !!(root.Account && Account.isAdmin);
+    const visual = isVisual() && !!root.Overview;
+    const cards = layout(admin).filter(c => !c.hidden), cardHtml = c => card(c.id, c.title, c.btn ? openBtn(c.btn[0], c.btn[1]) : '');
+    const ideaCards = cards.filter(c => IDEAS.includes(c.id)), otherCards = cards.filter(c => !IDEAS.includes(c.id));
+    container.classList.toggle('home-visual', visual);
     container.innerHTML = `
       <div class="home-hello">
         <div><h2>${hello}${name ? ', ' + esc(name) : ''}</h2>
@@ -108,18 +122,24 @@
       <div class="home-search"><button type="button" class="home-searchbar" data-kdsearch aria-label="Search a stock, F&amp;O or fund"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Search a stock, F&amp;O or fund</span><kbd>/</kbd></button>
         <button type="button" class="home-fundbtn" data-go="fund">Mutual fund</button></div>
       <div id="home-cockpit"></div>
+      ${visual ? `<h3 class="home-sec-title">Markets</h3><div id="ovs-tiles"></div>
+      ${ideaCards.length ? `<h3 class="home-sec-title">Today's ideas</h3><div class="home-grid home-ideas">${ideaCards.map(cardHtml).join('')}</div>` : ''}
+      <div id="ovs-sectors"></div><div id="ovs-map"></div>` : ''}
       ${card('home-plan', "Today's plan", '<button type="button" class="link-btn" data-plan-set>Capital &amp; risk ›</button>').replace('class="home-card"', 'class="home-card plan-hero"')}
+      ${visual ? '<h3 class="home-sec-title">My money, watchlist and more</h3>' : ''}
       <div class="home-grid" id="home-grid">
-        ${layout(admin).filter(c => !c.hidden).map(c => card(c.id, c.title, c.btn ? openBtn(c.btn[0], c.btn[1]) : '')).join('')}
+        ${(visual ? otherCards : cards).map(cardHtml).join('')}
       </div>
+      ${visual ? '<div id="ovs-groups"></div>' : ''}
       <p class="home-tools"><button type="button" class="link-btn" id="home-customize">Customize Home</button></p>
-      ${isKundli() ? '' : root.Overview ? '<div id="home-overview"></div>' : `<div class="idx-row" id="home-idx">${INDICES.map(([n]) => `<div class="idx"><span>${n}</span><b class="skeleton-text">—</b><small>&nbsp;</small></div>`).join('')}</div>`}`;
+      ${visual || isKundli() ? '' : root.Overview ? '<div id="home-overview"></div>' : `<div class="idx-row" id="home-idx">${INDICES.map(([n]) => `<div class="idx"><span>${n}</span><b class="skeleton-text">—</b><small>&nbsp;</small></div>`).join('')}</div>`}`;
     container.onclick = e => { const b = e.target.closest('[data-go]'); if (b && root.Nav) Nav.go(b.dataset.go); };
     container.querySelector('#home-customize').onclick = () => customize(container, admin);
     const ks = container.querySelector('[data-kdsearch]'); if (ks) ks.onclick = () => root.Nav && Nav.search();
     if (root.Cockpit) Cockpit.render(container.querySelector('#home-cockpit'));
 
-    if (container.querySelector('#home-overview')) Overview.render(container.querySelector('#home-overview')); else if (container.querySelector('#home-idx')) indices(container);
+    if (visual) Overview.render(container, { slots: { tiles: container.querySelector('#ovs-tiles'), sectors: container.querySelector('#ovs-sectors'), map: container.querySelector('#ovs-map'), groups: container.querySelector('#ovs-groups') } });
+    else if (container.querySelector('#home-overview')) Overview.render(container.querySelector('#home-overview')); else if (container.querySelector('#home-idx')) indices(container);
     let list = [];
     try { list = (await getJSON('api/watchlist.php?action=list')).items || []; } catch { /* shown below */ }
     watch(list);

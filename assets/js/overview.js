@@ -43,13 +43,20 @@
   }
 
   // ---------- layout ----------
-  function render(el) {
+  // render(el) draws everything into el; render(el, { slots: { tiles, groups, sectors, map } }) puts each part in its
+  // own place (the visual Home), with el the common parent. Sectors show as coloured tiles unless the table is chosen.
+  const VKEY = 'marketmind_sector_view';
+  function render(el, opts = {}) {
     S.el = el;
-    el.innerHTML = `
-      <div class="ov-tiles" id="ov-tiles">${'<div class="idx"><span>&nbsp;</span><b class="skeleton-text">—</b><small>&nbsp;</small></div>'.repeat(4)}</div>
-      <section class="home-card ov-card" id="ov-groups"><div class="home-card-head"><h3>Large, mid and small caps</h3><small class="muted" id="ov-at"></small></div><div class="home-card-body"><div class="skeleton"></div><div class="skeleton short"></div></div></section>
-      <section class="home-card ov-card" id="ov-sectors"><div class="home-card-head"><h3>Sectors · calls</h3><small class="muted">strategies + demand/supply + breadth · news as context</small></div><div class="home-card-body"><div class="skeleton"></div><div class="skeleton short"></div></div></section>
-      <section class="home-card ov-card" id="ov-map"><div class="home-card-head"><h3>Shares</h3></div><div class="home-card-body"><div class="skeleton"></div></div></section>`;
+    try { S.view = JSON.parse(localStorage.getItem(VKEY)) || (opts.slots ? 'tiles' : 'table'); } catch { S.view = opts.slots ? 'tiles' : 'table'; }
+    const parts = {
+      tiles: `<div class="ov-tiles" id="ov-tiles">${'<div class="idx"><span>&nbsp;</span><b class="skeleton-text">—</b><small>&nbsp;</small></div>'.repeat(4)}</div>`,
+      groups: `<section class="home-card ov-card" id="ov-groups"><div class="home-card-head"><h3>Large, mid and small caps</h3><small class="muted" id="ov-at"></small></div><div class="home-card-body"><div class="skeleton"></div><div class="skeleton short"></div></div></section>`,
+      sectors: `<section class="home-card ov-card" id="ov-sectors"><div class="home-card-head"><h3>Sectors today</h3><small class="muted">call from strategies, demand/supply and breadth</small></div><div class="home-card-body"><div class="skeleton"></div><div class="skeleton short"></div></div></section>`,
+      map: `<section class="home-card ov-card" id="ov-map"><div class="home-card-head"><h3>Shares</h3></div><div class="home-card-body"><div class="skeleton"></div></div></section>`,
+    };
+    if (opts.slots) { for (const k of Object.keys(parts)) if (opts.slots[k]) opts.slots[k].innerHTML = parts[k]; }
+    else el.innerHTML = parts.tiles + parts.groups + parts.sectors + parts.map;
     load();
   }
 
@@ -72,7 +79,7 @@
   function tiles() {
     const el = S.el.querySelector('#ov-tiles');
     const t = S.data.tiles.filter(x => x.last != null);
-    el.innerHTML = t.map(x => `<div class="idx" title="1 month ${pct(x.m1)}"><span>${esc(x.name)}</span><b>${num(x.last)}</b><small class="${x.sym === '^INDIAVIX' ? tone(-x.d1) : tone(x.d1)}">${pct(x.d1)}</small></div>`).join('');
+    el.innerHTML = t.map(x => { const tn = x.sym === '^INDIAVIX' ? tone(-x.d1) : tone(x.d1); return `<div class="idx idx-${tn || 'flat'}" title="1 month ${pct(x.m1)}"><span>${esc(x.name)}</span><b>${num(x.last)}</b><small class="${tn}">${x.d1 > 0 ? '▲' : x.d1 < 0 ? '▼' : ''} ${pct(x.d1)}</small><em class="muted">1 mo ${pct(x.m1, 1)}</em></div>`; }).join('');
     const at = new Date(S.data.at * 1000);
     const a = S.el.querySelector('#ov-at');
     if (a) a.textContent = `Yahoo, ~15 min delayed · ${at.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`;
@@ -177,19 +184,35 @@
       .map(x => sectorCall(x.i, x.list))
       .sort((a, b) => ORDER[a.action] - ORDER[b.action] || (b.s.m1 ?? -99) - (a.s.m1 ?? -99));
     const gName = GROUPS.find(g => g[0] === S.group)[1];
-    fill('ov-sectors', `<p class="muted small">Sectors in <b>${esc(gName)}</b> · tap a sector for the reasons, its best shares and the news.${S.news && S.news.error ? ' News not available right now.' : ''}</p>
+    const news = c => c.nw ? `<span class="${tone(c.nw.score)}">${c.nw.score > 0 ? '+' : ''}${c.nw.score}</span>` : '…';
+    const intro = `<p class="muted small">Sectors in <b>${esc(gName)}</b> · tap one for the reasons, its best shares and the news.${S.news && S.news.error ? ' News not available right now.' : ''}</p>`;
+    const toggle = `<p class="ov-viewbtn"><button type="button" class="link-btn" data-secview>${S.view === 'table' ? 'Show as tiles' : 'Show as table'}</button></p>`;
+    const open = calls.find(c => c.i === S.open);
+    if (S.view !== 'table') {
+      fill('ov-sectors', `${intro}<div class="sec-grid${S.allSec ? ' all' : ''}">${calls.map(c => `<button type="button" class="sec-tile ${c.tn}${S.open === c.i ? ' sel' : ''}" data-sec="${c.i}" aria-expanded="${S.open === c.i}">
+          <span class="sec-name">${esc(c.sec.short)} <small>${c.s.n}</small></span><span class="wl-call ${c.tn}">${c.action}</span>
+          <b class="${tone(c.sec.d1 ?? c.s.d1)}">${pct(c.sec.d1 ?? c.s.d1)}</b><small class="muted">1 month <span class="${tone(c.sec.m1 ?? c.s.m1)}">${pct(c.sec.m1 ?? c.s.m1, 1)}</span></small>
+          <span class="sec-breadth" title="Shares above their 50-day average">${bar(c.s.a50)}</span></button>`).join('')}</div>
+        ${calls.length > 8 && !S.allSec ? `<button type="button" class="btn-secondary sec-more" data-secall>Show all ${calls.length} sectors</button>` : ''}
+        ${open ? `<div class="sec-detail">${detail(open, all)}</div>` : ''}${toggle}`);
+    } else {
+      fill('ov-sectors', `${intro}
       <div class="tbl-wrap"><table class="ov-table ov-sec"><thead><tr><th>Sector</th><th>Call</th><th>Today</th><th class="hide-xs">1 month</th><th>Breadth</th><th class="hide-xs">News</th></tr></thead><tbody>
       ${calls.map(c => `<tr data-sec="${c.i}" class="${S.open === c.i ? 'sel' : ''}"><td><b>${esc(c.sec.short)}</b><small class="muted"> ${c.s.n}</small></td>
         <td><span class="wl-call ${c.tn}">${c.action}</span></td>
         <td class="${tone(c.sec.d1 ?? c.s.d1)}">${pct(c.sec.d1 ?? c.s.d1)}</td><td class="hide-xs ${tone(c.sec.m1 ?? c.s.m1)}">${pct(c.sec.m1 ?? c.s.m1, 1)}</td>
-        <td>${bar(c.s.a50)}</td><td class="hide-xs">${c.nw ? `<span class="${tone(c.nw.score)}">${c.nw.score > 0 ? '+' : ''}${c.nw.score}</span>` : '…'}</td></tr>
+        <td>${bar(c.s.a50)}</td><td class="hide-xs">${news(c)}</td></tr>
         ${S.open === c.i ? `<tr class="ov-detail"><td colspan="6">${detail(c, all)}</td></tr>` : ''}`).join('')}
-      </tbody></table></div>`);
-    S.el.querySelectorAll('#ov-sectors tr[data-sec]').forEach(tr => {
+      </tbody></table></div>${toggle}`);
+    }
+    S.el.querySelectorAll('#ov-sectors [data-sec]').forEach(tr => {
       tr.onclick = () => { const i = +tr.dataset.sec; S.open = S.open === i ? null : i; sectors(); };
     });
+    const sa = S.el.querySelector('#ov-sectors [data-secall]'); if (sa) sa.onclick = () => { S.allSec = true; sectors(); };
+    const vb = S.el.querySelector('#ov-sectors [data-secview]');
+    if (vb) vb.onclick = () => { S.view = S.view === 'table' ? 'tiles' : 'table'; try { localStorage.setItem(VKEY, JSON.stringify(S.view)); } catch { /* ignore */ } sectors(); };
     S.el.querySelectorAll('#ov-sectors [data-sym]').forEach(b => { b.onclick = e => { e.stopPropagation(); root.Stock && Stock.open(b.dataset.sym); }; });
-    S.el.querySelectorAll('#ov-sectors [data-filter]').forEach(b => { b.onclick = e => { e.stopPropagation(); S.sector = b.dataset.filter; heat(); S.el.querySelector('#ov-map').scrollIntoView({ behavior: 'smooth' }); }; });
+    S.el.querySelectorAll('#ov-sectors [data-filter]').forEach(b => { b.onclick = e => { e.stopPropagation(); S.sector = b.dataset.filter; heat(); const m = S.el.querySelector('#ov-map'); if (m) m.scrollIntoView({ behavior: 'smooth' }); }; });
   }
 
   function detail(c, all) {

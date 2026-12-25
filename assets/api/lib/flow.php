@@ -39,6 +39,7 @@ function flow_day(DateTime $d): ?array {
 // The last 21 trading days for every share, cached for the latest date: { date, days: [...], rows: { SYM: { p: [...%], q: [...qty], t: turnover lakh } } }
 function flow_delivery(): ?array {
     if ($hit = kd_cache_get('flowsum', 3 * 3600)) return $hit;
+    if (kd_cache_get('flowsum-fail', 20 * 60)) return null;   // NSE didn't answer a few minutes ago: don't keep every page waiting
     @set_time_limit(180);
     $tz = new DateTimeZone('Asia/Kolkata');
     $days = [];
@@ -48,7 +49,7 @@ function flow_delivery(): ?array {
         if ($i === 0 && (int) $d->format('G') < 19) continue;      // NSE publishes the day's file in the evening
         if ($m = flow_day($d)) $days[] = $m;
     }
-    if (count($days) < 5) return null;
+    if (count($days) < 5) { kd_cache_put('flowsum-fail', ['at' => time()]); return null; }
     $days = array_reverse($days);   // oldest first
     $rows = [];
     foreach ($days as $k => $m) foreach ($m['rows'] as $sym => [$p, $q, $t]) {
@@ -117,6 +118,7 @@ function flow_pit_month(DateTime $from, DateTime $to, bool $current): ?array {
 // Promoter trades of the last ~100 days, by NSE symbol
 function flow_promoters(): array {
     if ($hit = kd_cache_get('flowpromo', 4 * 3600)) return $hit;
+    if ($f = kd_cache_get('flowpromo-fail', 20 * 60)) return $f;
     @set_time_limit(180);
     $tz = new DateTimeZone('Asia/Kolkata'); $now = new DateTime('now', $tz);
     $all = []; $ok = true;
@@ -136,7 +138,7 @@ function flow_promoters(): array {
         $by[$sym][] = $r;
     }
     $out = ['at' => time(), 'complete' => $ok, 'unmatched' => $unmatched, 'rows' => $by];
-    if ($all) kd_cache_put('flowpromo', $out);
+    if ($all) kd_cache_put('flowpromo', $out); else kd_cache_put('flowpromo-fail', $out);
     return $out;
 }
 // One share: promoter market buys in the last 90 days. The feed doesn't say whether a buy was on the market, so a buy

@@ -223,9 +223,15 @@
   // ---------- the kundli on the Stock page ----------
   async function enrich(sym, token) {
     const live = () => root.Stock && Stock.state().token === token;
+    // Delivery / promoter data can be slow on the first load of the day (NSE files): the verdict waits at most 6 s,
+    // and the card fills in whenever the data arrives.
+    const flowP = j(`api/kundli.php?action=flow&symbol=${encodeURIComponent(sym)}`).catch(() => null);
+    let flowLate = false;
+    const flowOrTimeout = Promise.race([flowP, new Promise(r => setTimeout(() => { flowLate = true; r(null); }, 6000))]);
+    flowP.then(f => { if (flowLate && live()) drawFlow(f); });
     const [fund, flow, rec, ev, fo] = await Promise.all([
       j(`api/kundli.php?action=fundamentals&symbol=${encodeURIComponent(sym)}`).catch(e => ({ err: e.message })),
-      j(`api/kundli.php?action=flow&symbol=${encodeURIComponent(sym)}`).catch(() => null),
+      flowOrTimeout,
       j(`api/mindguru.php?action=symbol&symbol=${encodeURIComponent(sym)}`).catch(() => null),
       j(`api/events.php?action=stock&symbol=${encodeURIComponent(sym)}`).catch(() => null),
       foPicture(sym).catch(e => ({ err: e.message })),
@@ -238,7 +244,7 @@
     }).catch(() => {});
     if (!live()) return;
     const deliv = flow && flow.delivery ? flow.delivery : null;
-    drawFlow(flow);
+    if (flow || !flowLate) drawFlow(flow); else put('kd-flow', '<div class="skeleton"></div><p class="muted small">Loading today\'s NSE delivery and insider data…</p>');
     drawFund(fund);
     drawPeers(sym, fund).catch(() => put('kd-peers', '<p class="muted">Peers show after the first evening scan.</p>'));
     drawFo(fo);
@@ -271,8 +277,10 @@
     // the swing breakout from the research (trend template + close above the 20-day high, NIFTY above its 200-day) counts as a tested buy signal
     // a breakout on a day of low delivery (well below the share's normal) is not counted: such buys did clearly worse in the test
     const sw = m.trendTemplate === 1 && m.breakout20 === 1 && (!mk || mk.above200) && m.delivLow !== true, long = !!((c && c.tone === 'long') || sw);
+    // strategies with a live buy signal on their own (the overall call can still be Wait when they are outvoted)
+    const buySignals = ((st.cs && st.cs.results) || []).filter(r => r.status === 'Active' && r.counted !== false && r.plan && r.plan.side === 'long').map(r => r.name);
     const checks = [
-      ['A tested strategy gives a buy signal' + (sw ? ' (trend-template breakout)' : ''), c || sw ? long : null, 20],
+      [sw ? 'Tested buy signal: trend-template breakout' : 'The tested strategies together say Buy', c || sw ? long : null, 20],
       ['Daily trend is up', d.trend ? d.trend === 'Bullish' : null, 8],
       ['Weekly trend is up', w.trend ? w.trend === 'Bullish' : null, 12],
       ['Price is above its 200-day average', m.sma200 ? m.price > m.sma200 : null, 12],
@@ -293,7 +301,7 @@
     if ((c && c.tone === 'short') || (d.action === 'SELL' && d.trend === 'Bearish' && w.trend === 'Bearish')) { call = 'SELL'; why = 'Downtrend on daily and weekly, or a tested sell signal: exit or avoid.'; }
     else if (long && !red.length && score >= 0.6) { call = 'BUY'; why = score >= 0.8 ? 'A tested strategy says buy and most checks agree.' : 'A tested strategy says buy; some checks disagree, so use a smaller size.'; }
     else if (long && red.length) { call = 'WAIT'; why = 'A tested strategy says buy, but a red risk flag says wait.'; }
-    else { call = 'WAIT'; why = !long ? 'No tested strategy has a buy signal today.' : 'Not enough checks agree.'; }
+    else { call = 'WAIT'; why = long ? 'Not enough checks agree.' : buySignals.length ? `${buySignals.join(', ')} ${buySignals.length > 1 ? 'give' : 'gives'} a buy signal, but taken together the tested strategies say ${c && c.verdict ? c.verdict.toLowerCase() : 'wait'}.` : 'No tested strategy has a buy signal today.'; }
     const strength = call === 'WAIT' ? '' : score >= 0.8 ? 'strong' : score >= 0.6 ? 'medium' : 'weak';
     const lv = sw && !(c && c.tone === 'long') && m.atr ? { entry: rs(m.price), stop: (root.Plan && Plan.signal(st.symbol || (st.md && st.md.symbol)) || {}).stop || m.price - 2 * m.atr, target: 'trail the 10-day low once up 1R' } : c && c.tone === 'long' ? { entry: c.buyLow === c.buyHigh ? rs(c.buyLow) : `${rs(c.buyLow)}–${rs(c.buyHigh)}`, stop: c.stop, target: c.sell1 } : d.action === 'BUY' ? { entry: rs(d.entry), stop: d.stop, target: d.target } : null;
     return { call, why, strength, checks, pass, total: known.length, lv, score100 };
@@ -304,8 +312,8 @@
     const cls = v.call === 'BUY' ? 'buy' : v.call === 'SELL' ? 'sell' : 'wait';
     const top = [...v.checks.filter(x => x[1] === (v.call !== 'BUY' ? false : true)), ...v.checks.filter(x => x[1] === (v.call !== 'BUY'))].filter(x => x[1] !== null).slice(0, 3);
     put('kd-verdict', `<div class="kd-v ${cls}"><div class="kd-call"><b>${v.call}</b>${v.strength ? `<span>${v.strength}</span>` : ''}<div class="kd-ring" style="--p:${v.score100}" title="Weighted score out of 100"><i>${v.score100}</i></div><span>score</span></div>
-      <div class="kd-why"><p><b>Score ${v.score100}/100 · ${v.pass} of ${v.total} checks pass.</b> ${esc(v.why)}</p>
-      ${v.lv ? `<p class="kd-lv">Entry ${v.lv.entry} · Stop ${rs(v.lv.stop)} · ${typeof v.lv.target === 'string' ? 'Exit: ' + v.lv.target : 'Target ' + rs(v.lv.target)}${v.lv.stop && m.price ? ` · risk ${pct((v.lv.stop / m.price - 1) * 100)}` : ''}</p>` : ''}
+      <div class="kd-why"><p class="kd-do">${v.call === 'BUY' ? 'Consider buying' : v.call === 'SELL' ? 'Sell or avoid' : 'Wait for now'}</p><p><b>Score ${v.score100}/100 · ${v.pass} of ${v.total} checks pass.</b> ${esc(v.why)}</p>
+      ${v.lv ? `<p class="kd-lv">${v.call === 'BUY' ? '' : '<b>Levels to watch</b> (not a buy today): '}Entry ${v.lv.entry} · Stop ${rs(v.lv.stop)} · ${typeof v.lv.target === 'string' ? 'Exit: ' + v.lv.target : 'Target ' + rs(v.lv.target)}${v.lv.stop && m.price ? ` · risk ${pct((v.lv.stop / m.price - 1) * 100)}` : ''}</p>` : ''}
       ${(() => { const z = v.call === 'BUY' && v.lv && root.Plan ? Plan.size(m.price, v.lv.stop) : null; return z && z.qty ? `<p class="kd-size">Size: <b>${z.qty} shares</b> (₹${Math.round(z.value).toLocaleString('en-IN')}), risking ₹${Math.round(z.risk).toLocaleString('en-IN')} of your ₹${Math.round(Plan.settings().capital).toLocaleString('en-IN')} capital</p>` : ''; })()}
       <ul class="kd-checks">${(mode === 'expert' ? v.checks : top).map(([t, ok, wt]) => `<li class="${ok === null ? 'muted' : ok ? 'up' : 'down'}">${ok === null ? '–' : ok ? '✓' : '✗'} ${esc(t)}${mode === 'expert' ? ` <small class="muted">weight ${wt}</small>` : ''}</li>`).join('')}</ul>
       <button class="link-btn" data-kdmode>${mode === 'expert' ? 'Simple view' : 'Show all checks (expert)'}</button></div></div>
