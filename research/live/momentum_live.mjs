@@ -39,11 +39,15 @@ async function bhav(date) {   // → Map(sym → {o, c, prev, v}) or null when t
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const txt = await r.text(), lines = txt.trim().split(/\r?\n/), head = lines[0].split(',').map(x => x.trim());
       const col = n => head.indexOf(n);
-      const iS = col('SYMBOL'), iSe = col('SERIES'), iO = col('OPEN_PRICE'), iC = col('CLOSE_PRICE'), iP = col('PREV_CLOSE'), iT = col('TURNOVER_LACS');
+      const iD = col('DATE1'), iS = col('SYMBOL'), iSe = col('SERIES'), iO = col('OPEN_PRICE'), iC = col('CLOSE_PRICE'), iP = col('PREV_CLOSE'), iT = col('TURNOVER_LACS');
       if (iS < 0 || iC < 0) throw new Error('unexpected columns');
+      // NSE answers some holiday dates with another day's file: use a file only if its own date is the one asked for
+      const fileDate = iD >= 0 ? new Date(lines[1].split(',')[iD].trim() + ' UTC') : null;
+      if (!fileDate || isNaN(fileDate) || iso(fileDate) !== date) { console.log('  ', date, 'file is dated', fileDate && !isNaN(fileDate) ? iso(fileDate) : '?', '- skipped'); return null; }
       const out = new Map();
       for (const l of lines.slice(1)) {
         const p = l.split(',').map(x => x.trim());
+        if (COMPANIES && !COMPANIES.has(p[iS])) continue;   // companies only: no ETFs, bonds or funds
         if (!/^(EQ|BE)$/.test(p[iSe])) continue;
         const c = +p[iC], o = +p[iO], prev = +p[iP], v = +p[iT] * 1e5;
         if (c > 0) out.set(p[iS], { o: o > 0 ? o : c, c, prev, v: isFinite(v) ? v : 0 });
@@ -58,6 +62,17 @@ function weekdaysAfter(last, until) {
   for (d.setUTCDate(d.getUTCDate() + 1); iso(d) <= until; d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDay() % 6) out.push(iso(d));
   return out;
 }
+
+// NSE's list of listed companies (ETFs, bonds and funds are not on it); the test used company lists too
+let COMPANIES = null;
+try {
+  const r = await fetch('https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv', { headers: { 'User-Agent': UA, Referer: 'https://www.nseindia.com/' } });
+  if (r.ok) { const set = new Set((await r.text()).trim().split(/\r?\n/).slice(1).map(l => l.split(',')[0].trim()).filter(Boolean)); if (set.size > 1000) COMPANIES = set; }
+} catch (e) { /* fall back below */ }
+if (!COMPANIES) throw new Error('could not read NSE company list (EQUITY_L.csv)');
+console.log('companies on NSE list', COMPANIES.size);
+// shares already in the store that are not companies (from an earlier run) are dropped
+for (const k of Object.keys(P.s)) if (!COMPANIES.has(k)) delete P.s[k];
 
 const S = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : null;
 const adjustments = [];

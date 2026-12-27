@@ -40,19 +40,19 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: store/panel.json.gz
-          key: mm-panel-${{ github.run_id }}
-          restore-keys: mm-panel-
+          key: mm-panel2-${{ github.run_id }}
+          restore-keys: mm-panel2-
       - name: Run
         run: node research/live/momentum_live.mjs store momentum-live.json
       - name: Save price store
         uses: actions/cache/save@v4
         with:
           path: store/panel.json.gz
-          key: mm-panel-${{ github.run_id }}
+          key: mm-panel2-${{ github.run_id }}
       - name: Save portfolio state
         run: |
           git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
-          mkdir sb && cd sb && git init -q && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          mkdir sb && cd sb && git init -q && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           if git ls-remote --exit-code --heads origin momentum-live >/dev/null; then git fetch -q --depth 1 origin momentum-live && git checkout -q -b momentum-live FETCH_HEAD; else git checkout -q --orphan momentum-live; fi
           cp ../store/state.json ../momentum-live.json .
           git add state.json momentum-live.json && (git commit -qm "Momentum paper portfolio $(date -u +%F)" || true) && git push -q origin momentum-live
