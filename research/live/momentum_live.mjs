@@ -57,9 +57,11 @@ async function bhav(date) {   // → Map(sym → {o, c, prev, v}) or null when t
   }
 }
 
-function weekdaysAfter(last, until) {
-  const out = []; const d = new Date((last || iso(new Date(Date.parse(until) - 420 * 864e5))) + 'T00:00:00Z');
-  for (d.setUTCDate(d.getUTCDate() + 1); iso(d) <= until; d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDay() % 6) out.push(iso(d));
+function datesAfter(last, until) {
+  const out = []; const d = new Date((last || iso(new Date(Date.parse(until) - 430 * 864e5))) + 'T00:00:00Z');
+  // weekends too: NSE sometimes trades on them (Diwali Muhurat session, budget-day Saturdays); a missing session would
+  // make the next day's PREV_CLOSE look like a corporate action
+  for (d.setUTCDate(d.getUTCDate() + 1); iso(d) <= until; d.setUTCDate(d.getUTCDate() + 1)) out.push(iso(d));
   return out;
 }
 
@@ -77,7 +79,7 @@ for (const k of Object.keys(P.s)) if (!COMPANIES.has(k)) delete P.s[k];
 const S = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : null;
 const adjustments = [];
 async function addDays() {
-  const want = weekdaysAfter(P.days.at(-1), istToday());
+  const want = datesAfter(P.days.at(-1), istToday());
   console.log('days to fetch', want.length, want[0] || '', '→', want.at(-1) || '');
   // fetch a few at a time, add in date order
   const got = new Map();
@@ -150,14 +152,18 @@ function rank(i) {
   if (f.length < TOP * 3) return { eligible: f.length, list: [] };
   const a = zs(f.map(x => x.r6 / x.vol)), b = zs(f.map(x => x.r12 / x.vol));
   const list = f.map((x, k) => ({ ...x, score: (a[k] + b[k]) / 2 })).sort((p, q) => q.score - p.score);
-  return { eligible: f.length, list };
+  // 'calm' list: the same score, among the calmer half of eligible shares only (lower 1-year volatility)
+  const med = f.map(x => x.vol).sort((p, q) => p - q)[f.length >> 1];
+  return { eligible: f.length, list, calm: list.filter(x => x.vol <= med) };
 }
 
 // ---------- paper portfolios ----------
 const PF = [
   { id: 'always', name: 'Always invested', regime: false },
   { id: 'safety', name: 'With safety switch (cash when NIFTY is below its 200-day average)', regime: true },
+  { id: 'calm', name: 'Calm momentum (the strongest 30 among the steadier half of shares)', regime: false, calm: true },
 ];
+const newPf = () => ({ cash: START_CAPITAL, hold: {}, hist: [], trades: [], started: null });
 const state = S || { created: days[N - 1], lastDay: days[N - 1], pf: Object.fromEntries(PF.map(p => [p.id, { cash: START_CAPITAL, hold: {}, hist: [], trades: [], started: null }])), niftyBase: null, rebalances: [] };
 
 function value(pf, i, atOpen) {
@@ -165,7 +171,8 @@ function value(pf, i, atOpen) {
   for (const [sym, h] of Object.entries(pf.hold)) { const s = P.s[sym]; const px = s ? (atOpen && s.o[i] > 0 ? s.o[i] : closeAt(s, atOpen ? i - 1 : i)) : null; v += h.q * (px || h.last || h.entry); }
   return v;
 }
-function rebalance(pf, cfg, i, ranked) {
+function rebalance(pf, cfg, i, rankedAll) {
+  const ranked = cfg.calm ? { ...rankedAll, list: rankedAll.calm || [] } : rankedAll;
   const off = cfg.regime && above200(i - 1) === false;
   const pos = new Map(ranked.list.map((x, k) => [x.sym, k]));
   let target = [];
@@ -190,6 +197,7 @@ function rebalance(pf, cfg, i, ranked) {
   return { off, n: target.length, cost: Math.round(cost) };
 }
 
+for (const cfg of PF) if (!state.pf[cfg.id]) state.pf[cfg.id] = newPf();   // a portfolio added later starts at the next month-end
 let start = days.indexOf(state.lastDay) + 1;
 if (start <= 0) start = N;   // nothing new (or the last processed day fell out of the store)
 for (let i = Math.max(1, start); i < N; i++) {
@@ -219,6 +227,7 @@ const out = {
   nextRebalance: `After the last trading day of ${nextMonth}: ranked at that day's close, traded at the next day's open.`,
   niftyAbove200: above200(L), nifty: state.niftyBase ? { base: state.niftyBase, now: { d: days[L], v: nOn(L) } } : null,
   niftyHist: state.niftyBase && state.niftyBase.v ? state.nh.map(([d, v]) => [d, v ? Math.round(START_CAPITAL * v / state.niftyBase.v) : null]) : [],
+  calmTop: (now.calm || []).slice(0, 30).map(x => x.sym),
   top: now.list.slice(0, 60).map((x, k) => ({ rank: k + 1, sym: x.sym, price: +x.price.toFixed(2), r6: +(x.r6 * 100).toFixed(1), r12: +(x.r12 * 100).toFixed(1), vol: +(x.vol * 100).toFixed(0), valCr: +(x.val / 1e7).toFixed(1), near: +(x.near * 100).toFixed(0), score: +x.score.toFixed(2) })),
   portfolios: PF.map(cfg => {
     const pf = state.pf[cfg.id], pos = new Map(now.list.map((x, k) => [x.sym, k + 1]));

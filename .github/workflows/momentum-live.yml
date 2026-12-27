@@ -40,15 +40,15 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: store/panel.json.gz
-          key: mm-panel2-${{ github.run_id }}
-          restore-keys: mm-panel2-
+          key: mm-panel3-${{ github.run_id }}
+          restore-keys: mm-panel3-
       - name: Run
         run: node research/live/momentum_live.mjs store momentum-live.json
       - name: Save price store
         uses: actions/cache/save@v4
         with:
           path: store/panel.json.gz
-          key: mm-panel2-${{ github.run_id }}
+          key: mm-panel3-${{ github.run_id }}
       - name: Save portfolio state
         run: |
           git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
