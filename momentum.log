@@ -5,5 +5,8 @@ NSE-style score, top 30 {"cagr":21.1,"maxDD":42.5,"sharpe":0.94} train {"cagr":1
 6-month return, top 20 {"cagr":20.7,"maxDD":50.3,"sharpe":0.85} train {"cagr":8.3,"maxDD":50.3,"sharpe":0.45} test {"cagr":44.3,"maxDD":33.5,"sharpe":1.4}
 NSE-style, top 20, cash when NIFTY < 200-day {"cagr":17.9,"maxDD":42.2,"sharpe":0.88} train {"cagr":5.7,"maxDD":42.2,"sharpe":0.4} test {"cagr":41.4,"maxDD":15.8,"sharpe":1.5}
 NSE-style, top 30, cash when NIFTY < 200-day {"cagr":17.9,"maxDD":39.2,"sharpe":0.98} train {"cagr":8,"maxDD":39.2,"sharpe":0.53} test {"cagr":36.4,"maxDD":15.4,"sharpe":1.6}
+Low volatility, calmest 30 {"cagr":10.2,"maxDD":26.5,"sharpe":0.87} train {"cagr":9.9,"maxDD":26.5,"sharpe":0.81} test {"cagr":10.7,"maxDD":17.9,"sharpe":1.02}
+Closest to 52-week high, top 30 {"cagr":10.1,"maxDD":41.4,"sharpe":0.58} train {"cagr":6.9,"maxDD":41.4,"sharpe":0.45} test {"cagr":15.7,"maxDD":31.7,"sharpe":0.76}
+Momentum among the calmer half, top 30 {"cagr":17.7,"maxDD":34,"sharpe":1.03} train {"cagr":15.1,"maxDD":34,"sharpe":0.91} test {"cagr":22.3,"maxDD":26.9,"sharpe":1.24}
 NIFTY 50 (price index) {"cagr":11.8,"maxDD":38.4,"sharpe":0.77} train {"cagr":12.5,"maxDD":38.4,"sharpe":0.74} test {"cagr":10.8,"maxDD":15.8,"sharpe":0.86}
 All eligible shares, equal weight {"cagr":10.6,"maxDD":54.8,"sharpe":0.63} train {"cagr":5.5,"maxDD":54.8,"sharpe":0.37} test {"cagr":19.8,"maxDD":26,"sharpe":1.06}
