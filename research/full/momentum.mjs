@@ -43,11 +43,12 @@ function features(s, i) {
   if (k < 15 || v / k < 5e7) return null;                         // ₹5 cr a day
   const c0 = s.c[i - 252], c6 = s.c[i - 126], c1 = s.c[i - 21];
   if (!(c0 > 0 && c6 > 0 && c1 > 0)) return null;
+  let hi = 0; for (let j = i - 251; j <= i; j++) if (s.c[j] > hi) hi = s.c[j];
   let sum = 0, sq = 0, n = 0;
   for (let j = i - 251; j <= i; j++) { const a = s.c[j - 1], b = s.c[j]; if (!(a > 0 && b > 0)) continue; const r = b / a - 1; if (Math.abs(r) > 0.4) return null; sum += r; sq += r * r; n++; }
   if (n < 200) return null;
   const vol = Math.sqrt(Math.max(1e-12, sq / n - (sum / n) ** 2)) * Math.sqrt(252);
-  return { r12: s.c[i] / c0 - 1, r6: s.c[i] / c6 - 1, r121: c1 / c0 - 1, vol };
+  return { r12: s.c[i] / c0 - 1, r6: s.c[i] / c6 - 1, r121: c1 / c0 - 1, vol, near: s.c[i] / hi };
 }
 const zs = arr => { const m = arr.reduce((a, b) => a + b, 0) / arr.length, sd = Math.sqrt(arr.reduce((a, b) => a + (b - m) ** 2, 0) / arr.length) || 1; return arr.map(x => (x - m) / sd); };
 
@@ -75,7 +76,12 @@ function run({ score, top, regime, buffer = true }) {
       if (!off && f.length > top * 3) {
         let sc;
         if (score === 'nse') { const a = zs(f.map(x => x.r6 / x.vol)), b = zs(f.map(x => x.r12 / x.vol)); sc = f.map((x, k) => (a[k] + b[k]) / 2); }
-        else if (score === '12-1') sc = f.map(x => x.r121); else sc = f.map(x => x.r6);
+        else if (score === '12-1') sc = f.map(x => x.r121);
+        else if (score === 'lowvol') sc = f.map(x => -x.vol);                                   // calmest shares
+        else if (score === 'near52') sc = f.map(x => x.near);                                   // closest to 52-week high
+        else if (score === 'calmmom') { const med = [...f.map(x => x.vol)].sort((p, q) => p - q)[f.length >> 1];   // momentum among the calmer half
+          const a = zs(f.map(x => x.r6 / x.vol)), b = zs(f.map(x => x.r12 / x.vol)); sc = f.map((x, k) => x.vol <= med ? (a[k] + b[k]) / 2 : -1e9); }
+        else sc = f.map(x => x.r6);
         const ranked = f.map((x, k) => ({ y: x.s.y, sc: sc[k] })).sort((p, q) => q.sc - p.sc);
         const rank = new Map(ranked.map((x, k) => [x.y, k]));
         const keep = buffer ? [...hold.keys()].filter(y => (rank.get(y) ?? 1e9) < 2 * top) : [];
@@ -130,6 +136,9 @@ const variants = [
   { name: '12-1 month return, top 20', score: '12-1', top: 20 }, { name: '6-month return, top 20', score: '6m', top: 20 },
   { name: 'NSE-style, top 20, cash when NIFTY < 200-day', score: 'nse', top: 20, regime: true },
   { name: 'NSE-style, top 30, cash when NIFTY < 200-day', score: 'nse', top: 30, regime: true },
+  { name: 'Low volatility, calmest 30', score: 'lowvol', top: 30 },
+  { name: 'Closest to 52-week high, top 30', score: 'near52', top: 30 },
+  { name: 'Momentum among the calmer half, top 30', score: 'calmmom', top: 30 },
 ];
 const results = [];
 for (const v of variants) {
