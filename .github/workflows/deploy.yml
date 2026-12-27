@@ -74,9 +74,11 @@ jobs:
           AUTH="Authorization: cpanel $CP_USER:$CP_TOKEN"
           BASE="https://$CP_HOST:2083"
 
-          ok() { # fail unless the UAPI/API2 JSON reports success
+          ok() { # fail unless the UAPI/API2 JSON reports success (a non-JSON reply, e.g. the host's bot check, fails too)
             python3 -c 'import json,sys
-          j=json.load(sys.stdin)
+          raw=sys.stdin.read()
+          try: j=json.loads(raw)
+          except Exception: print("not JSON:", raw[:160].replace(chr(10)," ")); sys.exit(1)
           good = j.get("status")==1 or (j.get("cpanelresult",{}).get("event",{}).get("result")==1 and not j.get("cpanelresult",{}).get("error"))
           print(json.dumps(j)[:400]); sys.exit(0 if good else 1)'
           }
@@ -86,11 +88,14 @@ jobs:
               --data-urlencode "cpanel_jsonapi_user=$CP_USER" --data-urlencode cpanel_jsonapi_apiversion=2 \
               --data-urlencode "cpanel_jsonapi_module=$m" --data-urlencode "cpanel_jsonapi_func=$f" "$@"
           }
-          upload() { # local-file remote-dir remote-name
+          upload() { # local-file remote-dir remote-name; retries when the host answers with its bot-check page
             mkdir -p /tmp/up && cp "$1" "/tmp/up/$3"
-            curl -sS --fail-with-body -H "$AUTH" "$BASE/execute/Fileman/upload_files" \
-              -F "dir=$2" -F overwrite=1 -F "file-1=@/tmp/up/$3" | ok
-            rm -f "/tmp/up/$3"
+            for try in 1 2 3 4; do
+              if curl -sS --fail-with-body -H "$AUTH" "$BASE/execute/Fileman/upload_files" \
+                   -F "dir=$2" -F overwrite=1 -F "file-1=@/tmp/up/$3" | ok; then rm -f "/tmp/up/$3"; return 0; fi
+              echo "  upload of $3 failed (try $try), retrying in $((try * 10)) s"; sleep $((try * 10))
+            done
+            rm -f "/tmp/up/$3"; return 1
           }
 
           while IFS= read -r f; do
