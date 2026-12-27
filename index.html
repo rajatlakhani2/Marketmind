@@ -23,6 +23,7 @@
   <script src="js/conditions.js?v=14"></script>
   <script src="js/library.js?v=14"></script>
   <script src="js/plain.js?v=2"></script>
+  <script src="js/explain.js?v=1"></script>
   <script src="js/tiers.js?v=1"></script>
   <script src="js/consensus.js?v=20"></script>
   <script src="js/account.js?v=23"></script>
@@ -41,14 +42,14 @@
   <script src="js/optcalls.js?v=2"></script>
   <script src="js/corpact.js?v=2"></script>
   <script src="js/backtest.js?v=31"></script>
-  <script src="js/nav.js?v=35"></script>
+  <script src="js/nav.js?v=36"></script>
   <script src="js/overview.js?v=2"></script>
   <script src="js/ux.js?v=6"></script>
   <script src="js/native.js?v=1"></script>
   <script src="js/insights.js?v=3"></script>
   <script src="js/journal.js?v=4"></script>
   <script src="js/plan.js?v=4"></script>
-  <script src="js/hub.js?v=1"></script>
+  <script src="js/hub.js?v=2"></script>
   <script src="js/kundli.js?v=15"></script>
   <script src="js/cockpit.js?v=9"></script>
   <script src="js/home.js?v=35"></script>
@@ -1493,6 +1494,36 @@ body { -webkit-font-smoothing: antialiased; }
   .ov-tiles .idx { min-width: 132px; }
   .kd-v { padding: 14px; gap: 12px; } .kd-do { font-size: 1.15rem; }
 }
+
+/* ---------- Strategies in simple words ---------- */
+.ex-intro { margin-bottom: 14px; } .ex-intro h3 { font-size: 1.1rem; margin-bottom: 8px; } .ex-intro p { line-height: 1.6; margin: 0 0 8px; color: var(--text-primary); }
+.ex-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: .85rem; color: var(--text-secondary); margin: 6px 0 8px; }
+.ex-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 14px; }
+.ex-filters select { min-height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); padding: 4px 10px; font: inherit; }
+.ex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.ex-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; border-top: 5px solid var(--border); }
+.ex-card.good { border-top-color: var(--green); } .ex-card.weak { border-top-color: var(--yellow); } .ex-card.bad { border-top-color: var(--red); }
+.ex-card header { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; } .ex-card h4 { font-size: 1.05rem; font-weight: 800; margin: 0; }
+.ex-type { flex: none; font-size: .72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.ex-pic { width: 100%; height: auto; max-height: 120px; background: var(--bg-secondary, #f6f8fb); border-radius: 12px; }
+.ex-pic .ex-price { fill: none; stroke: var(--text-primary); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.ex-pic .ex-slow { fill: none; stroke: #8b93a7; stroke-width: 1.6; stroke-dasharray: 5 4; } .ex-pic .ex-fast { fill: none; stroke: var(--accent); stroke-width: 1.8; }
+.ex-pic .ex-level { stroke: #8b93a7; stroke-width: 1.4; stroke-dasharray: 3 3; } .ex-pic .ex-stop { stroke: var(--red); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.ex-pic .ex-lbl { font-size: 9px; fill: var(--text-muted); font-family: inherit; }
+.ex-pic .ex-buy circle { fill: var(--green); } .ex-pic .ex-buy text { fill: var(--green); font-size: 10px; font-weight: 800; }
+.ex-pic .ex-sell circle { fill: var(--red); } .ex-pic .ex-sell text { fill: var(--red); font-size: 10px; font-weight: 800; }
+.ex-pic .ex-zone-g { fill: color-mix(in srgb, var(--green) 22%, transparent); } .ex-pic .ex-zone-r { fill: color-mix(in srgb, var(--red) 20%, transparent); } .ex-pic .ex-zone-n { fill: color-mix(in srgb, var(--accent) 8%, transparent); }
+.ex-pic .ex-green { fill: var(--green); } .ex-pic .ex-red { fill: var(--red); } .ex-pic .ex-wick { stroke: var(--text-secondary); stroke-width: 1.2; }
+.ex-words { margin: 0; line-height: 1.55; font-size: .95rem; }
+.ex-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: .86rem; line-height: 1.5; } .ex-cols b { display: block; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); margin-bottom: 2px; }
+.ex-cols ul { margin: 0; padding-left: 18px; } .ex-cols p { margin: 0 0 8px; }
+.ex-result { background: var(--bg-secondary, #f6f8fb); border-radius: 12px; padding: 12px 14px; }
+.ex-nums b span { white-space: nowrap; }
+.ex-nums { display: grid; grid-template-columns: 1fr 0.9fr 1.3fr; gap: 10px; margin: 8px 0 4px; } .ex-nums small { display: block; font-size: .72rem; color: var(--text-muted); line-height: 1.3; } .ex-nums b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.ex-v { display: inline-block; font-size: .78rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
+.ex-v.good { background: var(--green); color: #fff; } .ex-v.weak { background: color-mix(in srgb, var(--yellow) 22%, var(--bg-card)); color: var(--text-primary); } .ex-v.bad { background: color-mix(in srgb, var(--red) 14%, var(--bg-card)); color: var(--red); }
+.ex-card footer { margin-top: auto; }
+@media (max-width: 720px) { .ex-grid { grid-template-columns: 1fr; } .ex-cols { grid-template-columns: 1fr; } .ex-nums { grid-template-columns: 1fr 1fr; } .ex-nums div:last-child { grid-column: span 2; } }
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
@@ -1508,6 +1539,7 @@ body { -webkit-font-smoothing: antialiased; }
         <li><a href="#" data-page="dashboard" class="active"><span class="nav-icon">&#x1F4CA;</span> Dashboard</a></li>
         <li><a href="#" data-page="knowledge"><span class="nav-icon">&#x1F4DA;</span> My Knowledge</a></li>
         <li><a href="#" data-page="concepts"><span class="nav-icon">&#x1F4A1;</span> Concepts</a></li>
+        <li><a href="#" data-page="explain"><span class="nav-icon">&#x1F4D6;</span> Strategies explained</a></li>
         <li><a href="#" data-page="strategies"><span class="nav-icon">&#x2694;&#xFE0F;</span> Strategies</a></li>
         <li><a href="#" data-page="analyze"><span class="nav-icon">&#x1F4CA;&#xFE0F;</span> Analyze Market</a></li>
         <li><a href="#" data-page="watchlist"><span class="nav-icon">&#x2B50;</span> Watchlist</a></li>
@@ -1573,6 +1605,11 @@ body { -webkit-font-smoothing: antialiased; }
         <div class="search-bar"><input type="text" id="concept-search" placeholder="Search concepts..." /></div>
         <div class="cards-grid" id="concepts-grid"></div>
       </div>
+      <div id="page-explain" class="page">
+        <header class="page-header"><h2>Strategies in simple words</h2></header>
+        <div id="explain-container"></div>
+      </div>
+
       <div id="page-strategies" class="page">
         <header class="page-header"><h2>Trading Strategies</h2></header>
         <div class="strategies-container" id="strategies-container">
@@ -3854,6 +3891,7 @@ class App {
       case 'knowledge': this.ui.renderKnowledgeLibrary(); break;
       case 'concepts': this.ui.renderConcepts(); break;
       case 'strategies': this.ui.renderStrategies(); break;
+      case 'explain': if (window.Explain) Explain.render(document.getElementById('explain-container')); break;
       case 'analyze': await this.ui.renderAnalysis(); break;
       case 'screener': this.ui.renderScreener(); break;
       case 'fno': await FnO.renderPage(document.getElementById('fno-container')); break;
