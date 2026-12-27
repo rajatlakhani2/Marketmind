@@ -15,15 +15,14 @@
     unproven: { label: 'Not proven', weight: 0, cls: 'tier-unproven', short: '–' },
   };
 
-  const SEED_NOTE = 'Back-test 10 Nov 2026 · 99 stocks · 5 years';
+  // Until api/tiers.php answers: the full-market test of 4 Dec 2026 (4,502 NSE + BSE shares, ~10 years), the
+  // base of every tier since 28 Dec 2026. Strategies not listed here are Not proven (shown, not counted).
+  const SEED_NOTE = 'Full-market test 4 Dec 2026 · 4,502 shares · 10 years';
   const SEED = {
-    lib_s_golden_cross: { tier: 'proven', bt: { avg: 0.19, yearsPos: 4, years: 6 } },
-    lib_s_adx_ema_pullback: { tier: 'proven', bt: { avg: 0.14, yearsPos: 4, years: 6 } },
-    lib_s_supertrend_flip: { tier: 'proven', bt: { avg: 0.12, yearsPos: 3, years: 6 } },
-    lib_s_macd_cross_below_zero: { tier: 'watch' },
-    lib_s_high52: { tier: 'watch' },
-    lib_s_rsi_divergence: { tier: 'watch' },
-    lib_s_morning_star_demand: { tier: 'watch' },
+    lib_s_golden_cross: { tier: 'proven', bt: { n: 3862, avg: 0.134, yearsPos: 6, years: 10 } },
+    lib_s_high52: { tier: 'watch', bt: { n: 26077, avg: 0.095, yearsPos: 4, years: 10 } },
+    lib_s_supertrend_flip: { tier: 'watch', bt: { n: 6377, avg: 0.056, yearsPos: 3, years: 10 } },
+    lib_s_moving_momentum: { tier: 'watch', bt: { n: 15105, avg: 0.052, yearsPos: 4, years: 10 } },
   };
 
   const S = { map: null, at: null, market: null, loading: null };

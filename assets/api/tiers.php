@@ -13,6 +13,10 @@
 //   misses at most one more year than the rule allows; a Watch strategy stays Watch down to +0.04R.
 //   Live MindGuru results (source "live") move a strategy one tier: down after 30+ trades at −0.10R or worse,
 //   up after 50+ trades at +0.15R or better. A tier set by hand always wins.
+// From 28 Dec 2026 (owner's decision): the base tier of every library strategy comes from the full-market test
+// (4 Dec 2026: 4,502 NSE + BSE shares, ~10 years, tradeable shares only, after costs; research-full branch), judged
+// with the same rules. The in-app back-test (fewer, larger shares) is still recorded and shown, but no longer sets
+// the tier. Result: 1 Proven (Golden Cross), 3 Watch, the other 20 shown but not counted.
 
 declare(strict_types=1);
 require __DIR__ . '/lib/bootstrap.php';
@@ -35,6 +39,26 @@ function tiers_seed(): array {
     return ['backtestAt' => '2026-11-10 00:00:00', 'cfg' => ['style' => 'swing', 'years' => 5, 'symbols' => 99, 'seed' => true], 'bt' => $bt, 'overrides' => [], 'history' => []];
 }
 
+// Full-market test of 4 Dec 2026: trades, average R, positive years / years, average R in FY 2023-24 on
+function tiers_fullmarket(): array {
+    $r = [
+        'lib_s_golden_cross' => [3862, 0.134, 6, 10, 0.170], 'lib_s_high52' => [26077, 0.095, 4, 10, 0.110],
+        'lib_s_supertrend_flip' => [6377, 0.056, 3, 10, 0.043], 'lib_s_moving_momentum' => [15105, 0.052, 4, 10, 0.008],
+        'lib_s_zone_candle_short' => [20317, 0.047, 7, 10, 0.049], 'lib_s_macd_cross_below_zero' => [14980, 0.032, 5, 10, -0.029],
+        'lib_s_three_soldiers' => [834, 0.010, 4, 10, 0.043], 'lib_s_donchian20' => [32324, 0.004, 4, 10, 0.011],
+        'lib_s_adx_ema_pullback' => [35284, 0.001, 4, 10, 0.031], 'lib_s_ks_demand' => [12204, -0.016, 3, 10, -0.013],
+        'lib_s_zone_candle_long' => [12682, -0.018, 3, 10, -0.049], 'lib_s_bb_lower_bounce' => [19197, -0.024, 3, 10, -0.038],
+        'lib_s_rsi_divergence' => [6057, -0.025, 5, 10, -0.082], 'lib_s_bb_squeeze' => [2579, -0.027, 4, 10, -0.156],
+        'lib_s_rsi_bull_range' => [31702, -0.031, 3, 10, 0.003], 'lib_s_ks_supply' => [12463, -0.040, 5, 10, -0.064],
+        'lib_s_rsi2' => [69662, -0.045, 2, 10, -0.022], 'lib_s_inside_bar' => [42086, -0.061, 3, 10, -0.079],
+        'lib_s_nr7' => [43946, -0.074, 2, 10, -0.076], 'lib_s_morning_star_demand' => [2470, -0.090, 3, 10, -0.098],
+        'lib_s_sd_flip' => [46731, -0.120, 1, 10, -0.097], 'lib_s_engulfing_support' => [10001, -0.127, 1, 10, -0.156],
+        'lib_s_breakdown20' => [18004, -0.161, 2, 10, -0.224], 'lib_s_ma50_pullback' => [11117, -0.164, 2, 10, -0.201],
+    ];
+    return array_map(fn($x) => ['n' => $x[0], 'avg' => $x[1], 'yearsPos' => $x[2], 'years' => $x[3], 'recent' => $x[4]], $r);
+}
+const TIERS_FM_NOTE = 'Full-market test 4 Dec 2026 · 4,502 shares · 10 years';
+
 function tiers_meta(PDO $pdo): array { return mm_get_meta($pdo, 'tiers') ?? tiers_seed(); }
 
 function tier_from_backtest(array $s, ?string $prev): string {
@@ -56,15 +80,19 @@ function tier_step(string $t, int $d): string {
 function tiers_effective(PDO $pdo, array $meta): array {
     $brain = mg_brain($pdo)['strategies'];
     $brain = is_object($brain) ? (array) $brain : $brain;
-    $ids = array_unique(array_merge(array_keys($meta['bt'] ?? []), array_keys($brain), array_keys($meta['overrides'] ?? [])));
+    $fm = tiers_fullmarket();
+    $ids = array_unique(array_merge(array_keys($fm), array_keys($meta['bt'] ?? []), array_keys($brain), array_keys($meta['overrides'] ?? [])));
     $out = [];
     foreach ($ids as $id) {
         if ($id === '' || $id[0] === '_') continue;          // verdict / watchlist calls are not strategies
-        $bt = $meta['bt'][$id] ?? null;
+        $appBt = $meta['bt'][$id] ?? null;
+        $f = $fm[$id] ?? null;
+        // Full-market test first; the in-app back-test only for strategies the full-market test didn't cover
+        $bt = $f ?? $appBt;
         // Re-judged with today's rules each time, so a rule change applies without a new back-test
-        $btTier = $bt && isset($bt['n']) ? tier_from_backtest($bt, $bt['tier'] ?? null) : ($bt['tier'] ?? 'unproven');
+        $btTier = $f ? tier_from_backtest($f, null) : ($appBt && isset($appBt['n']) ? tier_from_backtest($appBt, $appBt['tier'] ?? null) : ($appBt['tier'] ?? 'unproven'));
         $live = $brain[$id]['buckets']['src:live'] ?? null;
-        $tier = $btTier; $why = $bt ? 'back-test' : 'no back-test record';
+        $tier = $btTier; $why = $f ? TIERS_FM_NOTE : ($appBt ? 'back-test' : 'no back-test record');
         if ($live) {
             $n = (int) $live['trades']; $avg = (float) $live['avgR'];
             if ($n >= 30 && $avg <= -0.10 && $tier !== 'unproven') { $tier = tier_step($tier, -1); $why = sprintf('moved down: live %+.2fR over %d trades', $avg, $n); }
@@ -74,8 +102,10 @@ function tiers_effective(PDO $pdo, array $meta): array {
         if ($ov) { $tier = $ov; $why = 'set by hand'; }
         $out[$id] = [
             'tier' => $tier, 'btTier' => $btTier, 'override' => $ov, 'why' => $why,
-            'name' => $bt['name'] ?? ($brain[$id]['name'] ?? $id),
-            'bt' => $bt ? array_intersect_key($bt, array_flip(['n', 'avg', 'yearsPos', 'years'])) : null,
+            'name' => $appBt['name'] ?? ($brain[$id]['name'] ?? $id),
+            'bt' => $bt ? array_intersect_key($bt, array_flip(['n', 'avg', 'yearsPos', 'years', 'recent'])) : null,
+            'appBt' => $appBt && isset($appBt['n']) ? array_intersect_key($appBt, array_flip(['n', 'avg', 'yearsPos', 'years'])) : null,
+            'source' => $f ? 'fullmarket' : 'app',
             'live' => $live ? ['n' => (int) $live['trades'], 'avg' => (float) $live['avgR']] : null,
         ];
     }

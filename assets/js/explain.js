@@ -124,7 +124,39 @@
       'Many stocks slice straight through the 50-day average; in the test this was the weakest of all.'],
   };
 
-  const VERDICT = t => !t ? ['na', 'Not tested'] : t[1] >= 0.09 && t[4] > 0 ? ['good', 'Works a little'] : t[1] > 0.02 ? ['weak', 'Weak edge'] : ['bad', 'Doesn\'t work on its own'];
+
+  // Our remark on each strategy, from the full-market test (₹ on ₹1,000 risked per trade). "Earlier" = FY 2017-18 to
+  // 2022-23, "recent" = FY 2023-24 on. Pockets (a kind of share or market) were checked in both periods.
+  const REMARK = {
+    lib_s_golden_cross: 'The best of the 24, and better in recent years (+₹170) than earlier (+₹88). It works on large, mid and small shares alike (best on small: +₹240), in rising and falling markets. Still lost money in 4 of 10 years, mostly sideways ones, so keep the stop.',
+    lib_s_high52: 'Steady rather than big: +₹90 to +₹110 on large, mid and small shares, and +₹75 earlier vs +₹110 recently. The most trades of any good strategy (26,000), so the result is reliable. Just below the bar for a full vote.',
+    lib_s_supertrend_flip: 'A small, even gain everywhere (about +₹50 to +₹60 on every kind of share, in rising and falling markets), but a bit weaker recently (+₹43). Counts half.',
+    lib_s_moving_momentum: 'Earlier it made +₹110 a trade; recently only +₹8, close to nothing. Large shares barely pay (+₹20). It counts half for now and is the first to drop if live results stay flat.',
+    lib_s_zone_candle_short: 'The one hidden pocket that held up: on mid and small shares it made +₹74 earlier and +₹88 recently, while on large shares it lost (−₹80). It is not counted as a short (cash-market shorts must close the same day), but it is a useful "don\'t buy here / book profit" warning on mid and small shares.',
+    lib_s_macd_cross_below_zero: 'Worked earlier (+₹109) but not recently (−₹29). When NIFTY was below its 200-day average it was very good before 2023 (+₹348) and then failed (−₹84). It has stopped working; shown only.',
+    lib_s_donchian20: 'A plain 20-day breakout made about ₹0 over 32,000 trades. The stricter breakouts (near a 52-week high, or with the trend template) do better, so this one is shown only.',
+    lib_s_adx_ema_pullback: 'This was "Proven" in the earlier 99-stock test (+₹140), but across the whole market it made about ₹1 a trade over 35,000 trades. The big-stock result came from survivors. On large and mid shares it was −₹11 earlier and +₹36 recently: not enough to count.',
+    lib_s_three_soldiers: 'Too rare to judge: only 834 trades in 10 years. On small shares it made over +₹220 a trade in both periods, but from just 173 trades. Kept on watch for more data.',
+    lib_s_zone_candle_long: 'Mid shares looked good earlier (+₹113) and then turned negative (−₹61). Overall −₹18. A reversal candle in a buy zone is not enough on its own.',
+    lib_s_rsi_divergence: 'Worked in falling markets before 2023 (+₹360 a trade when NIFTY was below its 200-day average) but only broke even there recently (+₹1), and lost in rising markets. It was on Watch; now shown only.',
+    lib_s_ks_demand: 'MarketMind\'s own zone method. It wins only 26 trades in 100 and breaks about even overall (−₹16); on mid and small shares it is close to zero in both periods. Zones are better used for where to enter and place the stop on a share a trend strategy has picked, not as a reason to buy.',
+    lib_s_bb_squeeze: 'On small shares it was +₹190 earlier, then −₹123 recently: the edge reversed. Overall −₹27.',
+    lib_s_bb_lower_bounce: 'Wins more than half its trades (52 in 100) yet loses money (−₹24): the wins are small and the losses big. It worked in falling markets earlier (+₹263) but not recently (−₹114).',
+    lib_s_rsi_bull_range: 'Small losses in rising markets (−₹10) and big ones in falling markets (−₹140). Overall −₹31.',
+    lib_s_ks_supply: 'On small shares it made +₹92 earlier but −₹31 recently; on large shares it lost badly (−₹160). Shorts in cash must close the same day, so shown only.',
+    lib_s_rsi2: 'A famous US trick that wins 57 trades in 100 but loses overall (−₹45 over 69,000 trades): trades last only about 2 days, and Indian costs eat the small gains.',
+    lib_s_inside_bar: 'Fires very often (42,000 trades) and most breakouts fail: −₹61, negative in 7 of 10 years.',
+    lib_s_nr7: 'Like the inside bar: frequent and mostly false breakouts. −₹74, negative in 8 of 10 years.',
+    lib_s_morning_star_demand: 'Rare (2,470 trades) and negative in both periods (−₹79 earlier, −₹98 recently), on every kind of share. Was on Watch; now shown only.',
+    lib_s_engulfing_support: 'Negative in 9 of 10 years (−₹127). One candle is weak evidence: the stop is close, so ordinary noise hits it.',
+    lib_s_sd_flip: 'Negative in 9 of 10 years (−₹120 over 47,000 trades). In Indian shares, retests of a breakout often fall back through the level.',
+    lib_s_breakdown20: 'Loses even when the market is falling (−₹280 then): sharp short-covering bounces hit the stop. Overall −₹161. Better read as "exit any long position" than as a short.',
+    lib_s_ma50_pullback: 'The weakest of all (−₹164), and worse in falling markets (−₹230). Many shares slice straight through the 50-day average instead of bouncing.',
+  };
+  const ROLE = id => { const t = root.Tiers ? Tiers.info(id) : null; const k = t ? t.tier : 'unproven';
+    return k === 'proven' ? ['good', 'Counts fully in the app\'s Buy/Wait/Sell call'] : k === 'watch' ? ['weak', 'Counts half in the app\'s call'] : ['bad', 'Shown for information only, not counted in the app\'s call']; };
+
+  const VERDICT = t => !t ? ['na', 'Not tested'] : t[1] >= 0.09 && t[4] > 0 ? ['good', 'Works a little'] : t[1] > 0.02 ? ['weak', 'Weak edge'] : ['bad', 'No real edge'];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const rs = r => `${r >= 0 ? '+' : '−'}₹${Math.abs(Math.round(r * 1000)).toLocaleString('en-IN')}`;
 
@@ -152,12 +184,12 @@
   };
   const pic = k => `<svg class="ex-pic" viewBox="0 0 ${W} ${H}" role="img" aria-label="Pattern picture">${(PIC[k] || PIC.breakout)()}</svg>`;
 
-  const F = { v: 'all', t: 'all' };
+  const F = { v: 'all', t: 'all', r: 'all' };
   function render(el) {
     const ids = Object.keys(S);
     const order = ids.slice().sort((a, b) => ((TEST[b] || [0, -9])[1]) - ((TEST[a] || [0, -9])[1]));
     const counts = { good: 0, weak: 0, bad: 0 }; order.forEach(id => counts[VERDICT(TEST[id])[0]]++);
-    const shown = order.filter(id => (F.v === 'all' || VERDICT(TEST[id])[0] === F.v) && (F.t === 'all' || S[id][0] === F.t));
+    const shown = order.filter(id => (F.v === 'all' || VERDICT(TEST[id])[0] === F.v) && (F.t === 'all' || S[id][0] === F.t) && (F.r === 'all' || ROLE(id)[0] === F.r));
     const name = id => (root.Plain ? Plain.name(id, id) : id);
     const tech = id => { const s = root.MarketMindLibrary && MarketMindLibrary.STRATEGIES.find(x => x.id === id); return s ? s.name : ''; };
     const v = TEST.__verdict;
@@ -166,11 +198,13 @@
         <h3>The ${ids.length} strategies, in simple words</h3>
         <p>Each strategy is one rule for <b>when to buy (or sell)</b>, <b>where to put the stop-loss</b> and <b>when to take profit</b>. MarketMind checks every share against all of them every day, and the strategies vote on the overall Buy / Wait / Sell call.</p>
         <p><b>How to read the results:</b> we tested every strategy on 4,502 NSE and BSE shares over about 10 years, counting costs. Imagine you risk <b>₹1,000</b> on each trade (the loss if the stop is hit). The card shows what you would have made or lost <b>on average per trade</b>. A strategy can win less than half its trades and still make money, because its winners are bigger than its losers.</p>
-        <div class="ex-legend"><span class="ex-v good">Works a little</span> made money on average, also in recent years <span class="ex-v weak">Weak edge</span> small or unsteady gain <span class="ex-v bad">Doesn't work on its own</span> lost money on average</div>
+        <div class="ex-legend"><span class="ex-v good">Works a little</span> made money on average, also in recent years <span class="ex-v weak">Weak edge</span> small or unsteady gain <span class="ex-v bad">No real edge</span> made about nothing or lost money</div>
+        <p><b>Which ones count (from 28 Dec 2026):</b> only strategies that made money across the whole market get a vote in the Buy / Wait / Sell call: <b>1 counts fully</b> (New long-term uptrend), <b>3 count half</b> (Near 52-week high, Trend turned up, Uptrend dip with momentum returning). The other 20 are still checked and shown on each stock, but don't change the call. Each card has our remark on why.</p>
         <p class="muted small">All strategies voting together (the app's overall call) made ${rs(v[1])} per trade on ₹1,000 risked (${(v[2] * 100).toFixed(0)}% winners). Past results are no promise of future profit; this is education, not investment advice.</p>
       </div>
       <div class="ex-filters">
-        <div class="seg">${[['all', `All ${ids.length}`], ['good', `Works a little (${counts.good})`], ['weak', `Weak (${counts.weak})`], ['bad', `Doesn't work alone (${counts.bad})`]].map(([k, l]) => `<button type="button" data-fv="${k}" class="${F.v === k ? 'active' : ''}">${l}</button>`).join('')}</div>
+        <div class="seg">${[['all', `All ${ids.length}`], ['good', `Works a little (${counts.good})`], ['weak', `Weak (${counts.weak})`], ['bad', `No real edge (${counts.bad})`]].map(([k, l]) => `<button type="button" data-fv="${k}" class="${F.v === k ? 'active' : ''}">${l}</button>`).join('')}</div>
+        <select id="ex-role" aria-label="Role in the app's call"><option value="all">Counted or not</option><option value="good"${F.r === 'good' ? ' selected' : ''}>Counts fully</option><option value="weak"${F.r === 'weak' ? ' selected' : ''}>Counts half</option><option value="bad"${F.r === 'bad' ? ' selected' : ''}>Shown only</option></select>
         <select id="ex-type" aria-label="Kind of strategy"><option value="all">Every kind</option>${Object.entries(TYPES).map(([k, l]) => `<option value="${k}"${F.t === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
       </div>
       <div class="ex-grid">${shown.map(id => {
@@ -186,11 +220,13 @@
             <div><small>Winning trades</small><b>${Math.round(t[2] * 100)} of 100</b></div>
             <div><small>Earlier years → recent years</small><b><span class="${t[3] >= 0 ? 'up' : 'down'}">${rs(t[3])}</span> → <span class="${t[4] >= 0 ? 'up' : 'down'}">${rs(t[4])}</span></b></div></div>
             <p class="muted small">${t[0].toLocaleString('en-IN')} test trades · made money in ${t[5]} of 10 years</p></div>` : ''}
+          ${REMARK[id] ? `<div class="ex-remark"><b>Our remark</b><p>${esc(REMARK[id])}</p><p class="ex-role ${ROLE(id)[0]}">${ROLE(id)[1]}</p></div>` : ''}
           <footer><button type="button" class="btn-secondary btn-small" data-find="${id}">Find stocks today</button></footer>
         </article>`;
       }).join('') || '<p class="home-empty">No strategy matches these filters.</p>'}</div>`;
     el.querySelectorAll('[data-fv]').forEach(b => { b.onclick = () => { F.v = b.dataset.fv; render(el); }; });
     const ty = el.querySelector('#ex-type'); if (ty) ty.onchange = () => { F.t = ty.value; render(el); };
+    const ro = el.querySelector('#ex-role'); if (ro) ro.onchange = () => { F.r = ro.value; render(el); };
     el.querySelectorAll('[data-find]').forEach(b => { b.onclick = () => { if (root.app && app.useStrategy) app.useStrategy(b.dataset.find); }; });
   }
 

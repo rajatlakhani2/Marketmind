@@ -23,8 +23,8 @@
   <script src="js/conditions.js?v=14"></script>
   <script src="js/library.js?v=14"></script>
   <script src="js/plain.js?v=2"></script>
-  <script src="js/explain.js?v=1"></script>
-  <script src="js/tiers.js?v=1"></script>
+  <script src="js/explain.js?v=2"></script>
+  <script src="js/tiers.js?v=2"></script>
   <script src="js/consensus.js?v=20"></script>
   <script src="js/account.js?v=23"></script>
   <script src="js/stockpicker.js?v=14"></script>
@@ -1523,6 +1523,10 @@ body { -webkit-font-smoothing: antialiased; }
 .ex-v { display: inline-block; font-size: .78rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
 .ex-v.good { background: var(--green); color: #fff; } .ex-v.weak { background: color-mix(in srgb, var(--yellow) 22%, var(--bg-card)); color: var(--text-primary); } .ex-v.bad { background: color-mix(in srgb, var(--red) 14%, var(--bg-card)); color: var(--red); }
 .ex-card footer { margin-top: auto; }
+.ex-remark { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 12px 12px 0; padding: 10px 14px; font-size: .9rem; line-height: 1.55; }
+.ex-remark b { display: block; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); margin-bottom: 2px; } .ex-remark p { margin: 0; }
+.ex-role { margin-top: 6px !important; font-weight: 750; font-size: .85rem; } .ex-role.good { color: var(--green); } .ex-role.weak { color: var(--yellow); } .ex-role.bad { color: var(--text-secondary); }
+.ex-filters select { max-width: 100%; }
 @media (max-width: 720px) { .ex-grid { grid-template-columns: 1fr; } .ex-cols { grid-template-columns: 1fr; } .ex-nums { grid-template-columns: 1fr 1fr; } .ex-nums div:last-child { grid-column: span 2; } }
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
