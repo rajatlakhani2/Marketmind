@@ -37,7 +37,7 @@
   const MORE = [
     ['Markets', [['insights', 'Insights', 'Breadth, sector rotation, movers, gaps, FII/DII, swing tracker'], ['events', 'Events & News', 'Results calendar and market news'], ['corpactions', 'Corporate actions', 'Dividends, splits, bonus, buybacks'], ['results', 'Results', 'Quarterly results and estimates']]],
     ['F&O', [['fno', 'Option chain & futures', 'Chains, PCR, max pain, strategy builder'], ['optcalls', 'Option calls', 'Buy call / buy put / wait']]],
-    ['Research', [['backtest', 'Back-test', 'Test strategies on years of data'], ['explain', 'Strategies explained', 'All 24 in simple words, with test results'], ['strategies', 'Strategies', 'Every strategy and its tier'], ['mindguru', 'MindGuru', "How MarketMind's calls turned out"]]],
+    ['Research', [['backtest', 'Back-test', 'Test strategies on years of data'], ['momentum', 'Momentum top 30', 'Paper portfolio of the 30 strongest shares'], ['explain', 'Strategies explained', 'All 24 in simple words, with test results'], ['strategies', 'Strategies', 'Every strategy and its tier'], ['mindguru', 'MindGuru', "How MarketMind's calls turned out"]]],
     ['Learn', [['concepts', 'Concepts', 'Trading ideas explained simply'], ['knowledge', 'Library', 'Your uploaded documents'], ['theory', 'Theory', 'How the analysis works'], ['methodology', 'Methodology', 'Rules behind the verdicts']]],
   ];
   function renderMore(el) {

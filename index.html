@@ -24,6 +24,7 @@
   <script src="js/library.js?v=14"></script>
   <script src="js/plain.js?v=2"></script>
   <script src="js/explain.js?v=2"></script>
+  <script src="js/momentum.js?v=1"></script>
   <script src="js/tiers.js?v=2"></script>
   <script src="js/consensus.js?v=20"></script>
   <script src="js/account.js?v=23"></script>
@@ -42,15 +43,15 @@
   <script src="js/optcalls.js?v=2"></script>
   <script src="js/corpact.js?v=2"></script>
   <script src="js/backtest.js?v=31"></script>
-  <script src="js/nav.js?v=36"></script>
+  <script src="js/nav.js?v=37"></script>
   <script src="js/overview.js?v=2"></script>
   <script src="js/ux.js?v=6"></script>
   <script src="js/native.js?v=1"></script>
   <script src="js/insights.js?v=3"></script>
   <script src="js/journal.js?v=4"></script>
   <script src="js/plan.js?v=4"></script>
-  <script src="js/hub.js?v=2"></script>
-  <script src="js/kundli.js?v=15"></script>
+  <script src="js/hub.js?v=3"></script>
+  <script src="js/kundli.js?v=16"></script>
   <script src="js/cockpit.js?v=9"></script>
   <script src="js/home.js?v=35"></script>
   <style>
@@ -1523,6 +1524,19 @@ body { -webkit-font-smoothing: antialiased; }
 .ex-v { display: inline-block; font-size: .78rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
 .ex-v.good { background: var(--green); color: #fff; } .ex-v.weak { background: color-mix(in srgb, var(--yellow) 22%, var(--bg-card)); color: var(--text-primary); } .ex-v.bad { background: color-mix(in srgb, var(--red) 14%, var(--bg-card)); color: var(--red); }
 .ex-card footer { margin-top: auto; }
+.mo-intro h3 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.mo-test td:first-child { font-weight: 600; }
+.mo-pfs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.mo-pf { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); color: var(--text-primary); cursor: pointer; font: inherit; }
+.mo-pf span { font-size: .8rem; color: var(--text-secondary); } .mo-pf b { font-size: 1.35rem; } .mo-pf small { font-size: .82rem; }
+.mo-pf.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); } .mo-pf.static { cursor: default; background: var(--bg-hover); }
+.mo-chart { width: 100%; height: 180px; display: block; }
+.mo-chart polyline { stroke-width: 2.2; vector-effect: non-scaling-stroke; } .mo-chart .mo-base { stroke: var(--border); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.mo-always { stroke: var(--accent); background: var(--accent); } .mo-safety { stroke: var(--green); background: var(--green); } .mo-nifty { stroke: #9aa3b2; background: #9aa3b2; }
+.mo-keys { display: flex; flex-wrap: wrap; gap: 14px; font-size: .82rem; margin-top: 6px; } .mo-keys i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.mo-tabs { margin-bottom: 10px; flex-wrap: wrap; } .mo-more summary { cursor: pointer; font-weight: 600; margin: 10px 0; }
+tr[data-sym] { cursor: pointer; }
+.kd-warn { background: rgba(192,53,42,.08); border-left: 4px solid var(--red); border-radius: 0 10px 10px 0; padding: 8px 12px; font-size: .9rem; font-weight: 600; margin: 8px 0; }
 .ex-remark { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 12px 12px 0; padding: 10px 14px; font-size: .9rem; line-height: 1.55; }
 .ex-remark b { display: block; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); margin-bottom: 2px; } .ex-remark p { margin: 0; }
 .ex-role { margin-top: 6px !important; font-weight: 750; font-size: .85rem; } .ex-role.good { color: var(--green); } .ex-role.weak { color: var(--yellow); } .ex-role.bad { color: var(--text-secondary); }
@@ -1543,6 +1557,7 @@ body { -webkit-font-smoothing: antialiased; }
         <li><a href="#" data-page="dashboard" class="active"><span class="nav-icon">&#x1F4CA;</span> Dashboard</a></li>
         <li><a href="#" data-page="knowledge"><span class="nav-icon">&#x1F4DA;</span> My Knowledge</a></li>
         <li><a href="#" data-page="concepts"><span class="nav-icon">&#x1F4A1;</span> Concepts</a></li>
+        <li><a href="#" data-page="momentum"><span class="nav-icon">&#x1F4C8;</span> Momentum top 30</a></li>
         <li><a href="#" data-page="explain"><span class="nav-icon">&#x1F4D6;</span> Strategies explained</a></li>
         <li><a href="#" data-page="strategies"><span class="nav-icon">&#x2694;&#xFE0F;</span> Strategies</a></li>
         <li><a href="#" data-page="analyze"><span class="nav-icon">&#x1F4CA;&#xFE0F;</span> Analyze Market</a></li>
@@ -1608,6 +1623,10 @@ body { -webkit-font-smoothing: antialiased; }
         <header class="page-header"><h2>Extracted Concepts</h2></header>
         <div class="search-bar"><input type="text" id="concept-search" placeholder="Search concepts..." /></div>
         <div class="cards-grid" id="concepts-grid"></div>
+      </div>
+      <div id="page-momentum" class="page">
+        <header class="page-header"><h2>Momentum top 30 <small class="muted">paper portfolio</small></h2></header>
+        <div id="momentum-container"></div>
       </div>
       <div id="page-explain" class="page">
         <header class="page-header"><h2>Strategies in simple words</h2></header>
@@ -3895,6 +3914,7 @@ class App {
       case 'knowledge': this.ui.renderKnowledgeLibrary(); break;
       case 'concepts': this.ui.renderConcepts(); break;
       case 'strategies': this.ui.renderStrategies(); break;
+      case 'momentum': if (window.Momentum) Momentum.render(document.getElementById('momentum-container')); break;
       case 'explain': if (window.Explain) Explain.render(document.getElementById('explain-container')); break;
       case 'analyze': await this.ui.renderAnalysis(); break;
       case 'screener': this.ui.renderScreener(); break;
