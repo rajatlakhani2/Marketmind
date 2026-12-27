@@ -63,9 +63,14 @@ jobs:
           AUTH="Authorization: cpanel $CP_USER:$CP_TOKEN"; BASE="https://$CP_HOST:2083"
           curl -sS -H "$AUTH" -G "$BASE/json-api/cpanel" --data-urlencode "cpanel_jsonapi_user=$CP_USER" --data-urlencode cpanel_jsonapi_apiversion=2 \
             --data-urlencode cpanel_jsonapi_module=Fileman --data-urlencode cpanel_jsonapi_func=mkdir --data-urlencode "path=$SITE" --data-urlencode name=data >/dev/null || true
-          for try in 1 2 3 4 5; do
-            if curl -sS --fail-with-body -H "$AUTH" "$BASE/execute/Fileman/upload_files" -F "dir=$SITE/data" -F overwrite=1 -F "file-1=@momentum-live.json" \
-                | python3 -c 'import json,sys; j=json.load(sys.stdin); print(json.dumps(j)[:300]); sys.exit(0 if j.get("status")==1 else 1)'; then exit 0; fi
-            echo "upload failed (try $try)"; sleep $((try * 15))
+          # the host sometimes answers with a bot-check page instead of JSON: retry for up to ~15 minutes
+          for try in 1 2 3 4 5 6 7 8; do
+            if curl -sS -H "$AUTH" "$BASE/execute/Fileman/upload_files" -F "dir=$SITE/data" -F overwrite=1 -F "file-1=@momentum-live.json" \
+                | python3 -c 'import json,sys
+          raw=sys.stdin.read()
+          try: j=json.loads(raw)
+          except Exception: print("not JSON:", raw[:120].replace(chr(10)," ")); sys.exit(1)
+          print(json.dumps(j)[:300]); sys.exit(0 if j.get("status")==1 else 1)'; then exit 0; fi
+            echo "upload failed (try $try)"; sleep $((try * 30))
           done
           exit 1

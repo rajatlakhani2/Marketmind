@@ -17,6 +17,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const [storeDir, outFile] = process.argv.slice(2);
 mkdirSync(storeDir, { recursive: true });
@@ -83,16 +84,19 @@ for (const k of Object.keys(P.s)) if (!COMPANIES.has(k)) delete P.s[k];
 // common ratio (1/2, 1/3, 1/4, 1/5, 1/10, 2/3, 2/5) within 2% is treated as a split or bonus.
 async function nseActions(from, to) {
   const ddmmyyyy = d => d.split('-').reverse().join('-');
-  const home = await fetch('https://www.nseindia.com/', { headers: { 'User-Agent': UA, Accept: 'text/html' } });
-  const cookie = (home.headers.getSetCookie ? home.headers.getSetCookie() : []).map(c => c.split(';')[0]).join('; ');
+  // curl, not fetch: NSE's site turns away Node's built-in client
+  const jar = join(storeDir, 'nse-cookies.txt');
+  const curl = (url, accept, ref) => execFileSync('curl', ['-sS', '--compressed', '-m', '40', '-b', jar, '-c', jar, '-A', UA, '-H', 'Accept: ' + accept, '-H', 'Accept-Language: en-US,en;q=0.9', '-H', 'Referer: ' + ref, url], { maxBuffer: 64e6 }).toString();
+  curl('https://www.nseindia.com/companies-listing/corporate-filings-actions', 'text/html', 'https://www.nseindia.com/');
   const out = [];
   // in chunks of 3 months (the API is slow on long ranges)
   for (let a = new Date(from + 'T00:00:00Z'); iso(a) <= to; a.setUTCMonth(a.getUTCMonth() + 3)) {
     const b = new Date(a); b.setUTCMonth(b.getUTCMonth() + 3); b.setUTCDate(b.getUTCDate() - 1);
     const url = `https://www.nseindia.com/api/corporates-corporateActions?index=equities&from_date=${ddmmyyyy(iso(a))}&to_date=${ddmmyyyy(iso(b) > to ? to : iso(b))}`;
-    const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json', Referer: 'https://www.nseindia.com/companies-listing/corporate-filings-actions', Cookie: cookie } });
-    if (!r.ok) throw new Error('corporate actions HTTP ' + r.status);
-    out.push(...await r.json()); await sleep(800);
+    let j = null;
+    for (let t = 0; t < 3 && !Array.isArray(j); t++) { try { j = JSON.parse(curl(url, 'application/json', 'https://www.nseindia.com/companies-listing/corporate-filings-actions')); } catch (e) { await sleep(3000); } }
+    if (!Array.isArray(j)) throw new Error('corporate actions not JSON');
+    out.push(...j); await sleep(800);
   }
   return out;
 }
