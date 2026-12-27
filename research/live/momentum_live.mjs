@@ -76,6 +76,60 @@ console.log('companies on NSE list', COMPANIES.size);
 // shares already in the store that are not companies (from an earlier run) are dropped
 for (const k of Object.keys(P.s)) if (!COMPANIES.has(k)) delete P.s[k];
 
+// ---------- splits and bonus issues ----------
+// NSE's daily file does not adjust PREV_CLOSE for most of them, so a 1:1 bonus looks like a 50% fall. The ex-dates and
+// ratios come from NSE's corporate-actions list; an action is applied when the price jump on its ex-date matches the
+// ratio (so it is never applied twice). Backup when the list can't be read: a fall of over 40% in a day that matches a
+// common ratio (1/2, 1/3, 1/4, 1/5, 1/10, 2/3, 2/5) within 2% is treated as a split or bonus.
+async function nseActions(from, to) {
+  const ddmmyyyy = d => d.split('-').reverse().join('-');
+  const home = await fetch('https://www.nseindia.com/', { headers: { 'User-Agent': UA, Accept: 'text/html' } });
+  const cookie = (home.headers.getSetCookie ? home.headers.getSetCookie() : []).map(c => c.split(';')[0]).join('; ');
+  const out = [];
+  // in chunks of 3 months (the API is slow on long ranges)
+  for (let a = new Date(from + 'T00:00:00Z'); iso(a) <= to; a.setUTCMonth(a.getUTCMonth() + 3)) {
+    const b = new Date(a); b.setUTCMonth(b.getUTCMonth() + 3); b.setUTCDate(b.getUTCDate() - 1);
+    const url = `https://www.nseindia.com/api/corporates-corporateActions?index=equities&from_date=${ddmmyyyy(iso(a))}&to_date=${ddmmyyyy(iso(b) > to ? to : iso(b))}`;
+    const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json', Referer: 'https://www.nseindia.com/companies-listing/corporate-filings-actions', Cookie: cookie } });
+    if (!r.ok) throw new Error('corporate actions HTTP ' + r.status);
+    out.push(...await r.json()); await sleep(800);
+  }
+  return out;
+}
+function factorOf(subject) {   // price factor on the ex-date (new price ÷ old price), or null
+  const t = String(subject || '').replace(/\s+/g, ' ');
+  let m = t.match(/split|sub-?division/i) && t.match(/from (?:rs\.?|re\.?|₹)?\s*([\d.]+).*?to (?:rs\.?|re\.?|₹)?\s*([\d.]+)/i);
+  if (m && +m[1] > 0 && +m[2] > 0) return +m[2] / +m[1];
+  m = t.match(/bonus\D*(\d+)\s*:\s*(\d+)/i);
+  if (m && +m[1] > 0 && +m[2] > 0) return +m[2] / (+m[1] + +m[2]);
+  m = t.match(/consolidation.*?from (?:rs\.?|re\.?)?\s*([\d.]+).*?to (?:rs\.?|re\.?)?\s*([\d.]+)/i);
+  if (m && +m[1] > 0 && +m[2] > 0) return +m[2] / +m[1];
+  return null;
+}
+function applyFactor(sym, k, f, why) {   // scale this share's prices before day k by f
+  const s = P.s[sym]; if (!s) return;
+  for (let j = 0; j < k; j++) { if (s.c[j] > 0) s.c[j] *= f; if (s.o[j] > 0) s.o[j] *= f; }
+  adjustments.push({ date: P.days[k], sym, factor: +f.toFixed(4), why });
+  if (S) for (const pf of Object.values(S.pf)) { const h = pf.hold[sym]; if (h && h.since < P.days[k]) { h.q /= f; h.entry *= f; } }
+}
+const jumpAt = (s, k) => { let a = null; for (let j = k - 1; j >= 0 && j >= k - 10; j--) if (s.c[j] > 0) { a = s.c[j]; break; } return a && s.c[k] > 0 ? s.c[k] / a : null; };
+async function splitsAndBonuses() {
+  const idx = new Map(P.days.map((d, i) => [d, i]));
+  let acts = null;
+  try { acts = await nseActions(P.days[1], P.days.at(-1)); console.log('corporate actions read', acts.length); } catch (e) { console.log('corporate actions not read:', e.message, '- using the ratio check'); }
+  if (acts) for (const a of acts) {
+    const f = factorOf(a.subject), sym = a.symbol, d = a.exDate ? iso(new Date(a.exDate + ' UTC')) : null;
+    if (!f || !P.s[sym] || !d || !idx.has(d)) continue;
+    const k = idx.get(d), r = jumpAt(P.s[sym], k);
+    if (r && Math.abs(r / f - 1) < 0.25) applyFactor(sym, k, f, a.subject.slice(0, 80));
+  }
+  const COMMON = [1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 10, 2 / 3, 2 / 5];
+  for (const [sym, s] of Object.entries(P.s)) for (let k = 1; k < P.days.length; k++) {
+    const r = jumpAt(s, k); if (!r || r > 0.6) continue;
+    const f = COMMON.find(x => Math.abs(r / x - 1) < 0.02); if (f) applyFactor(sym, k, f, 'ratio check');
+  }
+}
+
 const S = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : null;
 const adjustments = [];
 async function addDays() {
@@ -112,6 +166,7 @@ async function addDays() {
 }
 
 await addDays();
+await splitsAndBonuses();
 const days = P.days, N = days.length;
 console.log('store', N, 'days', days[0], '→', days[N - 1], 'shares', Object.keys(P.s).length, 'adjusted', adjustments.length);
 if (N < 260) throw new Error('need at least 260 days of prices');
@@ -235,7 +290,7 @@ const out = {
     return { id: cfg.id, name: cfg.name, started: pf.started, value: pf.hist.length ? pf.hist.at(-1)[1] : START_CAPITAL, cash: Math.round(pf.cash), hold, hist: pf.hist, trades: pf.trades.slice(-120).reverse() };
   }),
   rebalances: state.rebalances.slice(-24).reverse(),
-  adjustments: adjustments.slice(-20),
+  adjustments: adjustments.slice(-40),
 };
 writeFileSync(outFile, JSON.stringify(out));
 writeFileSync(STATE, JSON.stringify(state));
