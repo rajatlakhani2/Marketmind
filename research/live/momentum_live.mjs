@@ -68,14 +68,19 @@ function datesAfter(last, until) {
 
 // NSE's list of listed companies (ETFs, bonds and funds are not on it); the test used company lists too
 let COMPANIES = null;
-try {
-  const r = await fetch('https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv', { headers: { 'User-Agent': UA, Referer: 'https://www.nseindia.com/' } });
-  if (r.ok) { const set = new Set((await r.text()).trim().split(/\r?\n/).slice(1).map(l => l.split(',')[0].trim()).filter(Boolean)); if (set.size > 1000) COMPANIES = set; }
-} catch (e) { /* fall back below */ }
-if (!COMPANIES) throw new Error('could not read NSE company list (EQUITY_L.csv)');
+for (let t = 0; t < 4 && !COMPANIES; t++) {
+  try {
+    const r = await fetch('https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv', { headers: { 'User-Agent': UA, Referer: 'https://www.nseindia.com/' } });
+    if (r.ok) { const set = new Set((await r.text()).trim().split(/\r?\n/).slice(1).map(l => l.split(',')[0].trim()).filter(Boolean)); if (set.size > 1000) COMPANIES = set; }
+  } catch (e) { /* retry */ }
+  if (!COMPANIES) await sleep(5000 * (t + 1));
+}
+if (COMPANIES) {
+  P.companies = [...COMPANIES];
+  for (const k of Object.keys(P.s)) if (!COMPANIES.has(k)) delete P.s[k];   // drop ETFs etc. kept by an earlier run
+} else if (P.companies && P.companies.length > 1000) { COMPANIES = new Set(P.companies); console.log('NSE company list not read: using the one from the last run'); }
+else throw new Error('could not read NSE company list (EQUITY_L.csv)');
 console.log('companies on NSE list', COMPANIES.size);
-// shares already in the store that are not companies (from an earlier run) are dropped
-for (const k of Object.keys(P.s)) if (!COMPANIES.has(k)) delete P.s[k];
 
 // ---------- splits and bonus issues ----------
 // NSE's daily file does not adjust PREV_CLOSE for most of them, so a 1:1 bonus looks like a 50% fall. The ex-dates and
