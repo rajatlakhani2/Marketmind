@@ -23,7 +23,9 @@ const isoOf = s => { const d = new Date(s.trim() + ' UTC'); return isNaN(d) ? nu
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const nifty = JSON.parse(readFileSync(niftyFile, 'utf8')).filter(x => x[0] >= '2016-01-01');
-const days = nifty.map(x => x[0]), spot = new Map(nifty);
+const days = nifty.map(x => x[0]), spotMap = new Map(nifty);
+// NIFTY close on a date, or the last close before it (Yahoo misses the odd day)
+const spot = { get: d => { if (spotMap.has(d)) return spotMap.get(d); let best = null; for (const [x, v] of nifty) { if (x > d) break; best = v; } return best; } };
 
 // ---------- download NIFTY option prices, one NSE file per day ----------
 const CACHE = join(cacheDir, 'nifty-options.json.gz');

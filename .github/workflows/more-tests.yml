@@ -11,11 +11,16 @@ name: More strategy tests
         description: Run id of the Full-market back-test whose prices to use
         required: true
         default: '47256156546'
+      only:
+        description: 'Which tests to run: all, shares, sectors or options'
+        required: false
+        default: all
 permissions:
   contents: write
   actions: read
 jobs:
   shares:
+    if: github.event.inputs.only == 'all' || github.event.inputs.only == 'shares'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -45,10 +50,11 @@ jobs:
       run: |
         git clone -q --depth 1 -b research-full "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rf
         cd rf && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
-        cp ../*.json ../*.log . 2>/dev/null; rm -f nifty.json; git add -A
+        for f in more sector options; do cp ../$f.json ../$f.log . 2>/dev/null || true; done; git rm -q --cached --ignore-unmatch package.json package-lock.json; rm -f package.json package-lock.json; git add -A
         git commit -qm "${{ github.job }} test $(date -u +%F)" || exit 0
         for t in 1 2 3 4 5; do git pull -q --rebase origin research-full && git push -q origin research-full && exit 0; sleep $((t*5)); done; exit 1
   sectors:
+    if: github.event.inputs.only == 'all' || github.event.inputs.only == 'sectors'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -62,10 +68,11 @@ jobs:
       run: |
         git clone -q --depth 1 -b research-full "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rf
         cd rf && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
-        cp ../*.json ../*.log . 2>/dev/null; rm -f nifty.json; git add -A
+        for f in more sector options; do cp ../$f.json ../$f.log . 2>/dev/null || true; done; git rm -q --cached --ignore-unmatch package.json package-lock.json; rm -f package.json package-lock.json; git add -A
         git commit -qm "${{ github.job }} test $(date -u +%F)" || exit 0
         for t in 1 2 3 4 5; do git pull -q --rebase origin research-full && git push -q origin research-full && exit 0; sleep $((t*5)); done; exit 1
   options:
+    if: github.event.inputs.only == 'all' || github.event.inputs.only == 'options'
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:
@@ -100,6 +107,6 @@ jobs:
       run: |
         git clone -q --depth 1 -b research-full "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rf
         cd rf && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
-        cp ../*.json ../*.log . 2>/dev/null; rm -f nifty.json; git add -A
+        for f in more sector options; do cp ../$f.json ../$f.log . 2>/dev/null || true; done; git rm -q --cached --ignore-unmatch package.json package-lock.json; rm -f package.json package-lock.json; git add -A
         git commit -qm "${{ github.job }} test $(date -u +%F)" || exit 0
         for t in 1 2 3 4 5; do git pull -q --rebase origin research-full && git push -q origin research-full && exit 0; sleep $((t*5)); done; exit 1
