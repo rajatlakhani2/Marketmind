@@ -1,0 +1,20 @@
+option files needed 2705 of 2705
+   2016-01-04 files so far 6
+   2017-03-24 files so far 306
+   2018-06-11 files so far 606
+   2019-09-04 files so far 906
+   2020-11-20 files so far 1206
+   2022-02-07 files so far 1505
+   2023-04-26 files so far 1805
+   2024-07-16 files so far 2105
+   2025-09-29 files so far 2405
+   2026-12-18 files so far 2704
+days with option prices 2704 2016-01-04 → 2026-12-24
+Sell strangle 3% away                          {"months":130,"win":68,"avgPts":null,"avgCreditPts":195.3,"cagr":null,"maxDD":null,"worstMonth":{"exp":"2020-03-26","pts":-1956.7,"pctCap":-87.3},"stops":0} | earlier -25.9 | recent NaN
+Sell strangle 5% away                          {"months":130,"win":79,"avgPts":null,"avgCreditPts":102,"cagr":null,"maxDD":null,"worstMonth":{"exp":"2020-03-26","pts":-1847.6,"pctCap":-82.5},"stops":0} | earlier -12.3 | recent NaN
+Sell strangle 7% away                          {"months":130,"win":88,"avgPts":null,"avgCreditPts":57.1,"cagr":null,"maxDD":null,"worstMonth":{"exp":"2020-03-26","pts":-1663,"pctCap":-74.2},"stops":0} | earlier -4.8 | recent NaN
+Sell strangle 5% away, stop at 2× premium      {"months":130,"win":67,"avgPts":null,"avgCreditPts":102,"cagr":null,"maxDD":null,"worstMonth":{"exp":"2020-11-26","pts":-351.6,"pctCap":-15.1},"stops":37} | earlier 8.9 | recent NaN
+Sell strangle 3% away, stop at 2× premium      {"months":130,"win":62,"avgPts":null,"avgCreditPts":195.3,"cagr":null,"maxDD":null,"worstMonth":{"exp":"2021-02-25","pts":-548.9,"pctCap":-20.1},"stops":37} | earlier 0 | recent NaN
+Iron condor: 5% strangle + wings 3% further    {"months":129,"win":74,"avgPts":null,"avgCreditPts":55.2,"cagr":null,"maxDD":null,"worstMonth":{"exp":"2026-03-30","pts":-702.6,"pctCap":-93.7},"stops":0} | earlier -76.3 | recent NaN
+Sell ATM straddle                              {"months":130,"win":55,"avgPts":null,"avgCreditPts":526.3,"cagr":null,"maxDD":null,"worstMonth":{"exp":"2020-03-26","pts":-2043,"pctCap":-91.2},"stops":0} | earlier -34.4 | recent NaN
+Sell ATM straddle, stop at 1.5× premium        {"months":130,"win":52,"avgPts":null,"avgCreditPts":526.3,"cagr":null,"maxDD":null,"worstMonth":{"exp":"2016-02-25","pts":-328.8,"pctCap":-21.7},"stops":40} | earlier -6.6 | recent NaN
