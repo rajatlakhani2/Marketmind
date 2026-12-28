@@ -23,7 +23,7 @@
 
   const ALL_GROUPS = [
     { id: 'home', label: 'Home', pages: [['dashboard', 'Home']] },
-    { id: 'ideas', label: 'Ideas', pages: [['ideas', 'Today'], ['screener', 'Screener'], ['momentum', 'Momentum top 30'], ['opps', 'Opportunities'], ['optcalls', 'Option calls']] },
+    { id: 'ideas', label: 'Ideas', pages: [['ideas', 'Today'], ['screener', 'Screener'], ['momentum', 'Momentum top 30'], ['reportcard', 'Report card'], ['opps', 'Opportunities'], ['optcalls', 'Option calls']] },
     { id: 'x360', label: '360°', pages: [['stock', 'Stock 360°'], ['fund', 'Fund 360°'], ['analyze', 'Full analysis'], ['live', 'Live buyers']] },
     { id: 'portfolio', label: 'Portfolio', pages: [['holdings', 'Holdings'], ['watchlist', 'Watchlist'], ['journal', 'Journal'], ['trading', 'Orders']] },
     { id: 'more', label: 'More', pages: [['more', 'All'], ['insights', 'Insights'], ['events', 'Events & News'], ['corpactions', 'Corporate actions'], ['results', 'Results'], ['fno', 'Option chain & futures'],
@@ -175,7 +175,7 @@
     dashboard: 'home overview index nifty sensex', ideas: 'ideas today swing setups breakouts rules', more: 'more menu all pages', fund: 'fund mutual fund mf nav sip 360 kundli', stock: 'stock 360 kundli report', insights: 'insights breadth sector rotation strongest relative strength movers fii dii holidays', watchlist: 'watchlist calls buy sell my stocks', stock: 'stock chart price', live: 'live buyers sellers order book depth market depth pressure',
     opps: 'opportunities scan setups ideas', fno: 'f&o fno options futures option chain calls puts strategy builder iron condor straddle', analyze: 'analyze analysis verdict',
     events: 'events news results dividend corporate actions calendar', screener: 'screener filter', trading: 'orders trading algo approve', holdings: 'holdings portfolio', journal: 'journal notes trades scorecard tax what if patterns',
-    mindguru: 'mindguru learning record accuracy', backtest: 'backtest back-test test history results accuracy', strategies: 'strategies', momentum: 'momentum top 30 paper portfolio rotation monthly strongest shares', explain: 'strategies explained simple words learn how it works results', concepts: 'concepts', knowledge: 'library documents upload books', theory: 'theory', methodology: 'methodology sources',
+    mindguru: 'mindguru learning record accuracy', backtest: 'backtest back-test test history results accuracy', strategies: 'strategies', reportcard: 'report card live accuracy paper trades results how good are calls track record', momentum: 'momentum top 30 paper portfolio rotation monthly strongest shares', explain: 'strategies explained simple words learn how it works results', concepts: 'concepts', knowledge: 'library documents upload books', theory: 'theory', methodology: 'methodology sources',
   };
   const pageLabel = p => { for (const g of ALL_GROUPS) for (const [id, l] of g.pages) if (id === p) return [l, g.label]; return [p, '']; };
   let SQ = { items: [], sel: 0, timer: null, seq: 0 };

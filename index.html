@@ -25,6 +25,7 @@
   <script src="js/plain.js?v=2"></script>
   <script src="js/explain.js?v=3"></script>
   <script src="js/momentum.js?v=2"></script>
+  <script src="js/reportcard.js?v=1"></script>
   <script src="js/tiers.js?v=2"></script>
   <script src="js/consensus.js?v=20"></script>
   <script src="js/account.js?v=23"></script>
@@ -43,14 +44,14 @@
   <script src="js/optcalls.js?v=2"></script>
   <script src="js/corpact.js?v=2"></script>
   <script src="js/backtest.js?v=31"></script>
-  <script src="js/nav.js?v=37"></script>
+  <script src="js/nav.js?v=38"></script>
   <script src="js/overview.js?v=2"></script>
   <script src="js/ux.js?v=6"></script>
   <script src="js/native.js?v=1"></script>
   <script src="js/insights.js?v=3"></script>
   <script src="js/journal.js?v=4"></script>
   <script src="js/plan.js?v=4"></script>
-  <script src="js/hub.js?v=3"></script>
+  <script src="js/hub.js?v=4"></script>
   <script src="js/kundli.js?v=17"></script>
   <script src="js/cockpit.js?v=9"></script>
   <script src="js/home.js?v=35"></script>
@@ -1524,6 +1525,11 @@ body { -webkit-font-smoothing: antialiased; }
 .ex-v { display: inline-block; font-size: .78rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
 .ex-v.good { background: var(--green); color: #fff; } .ex-v.weak { background: color-mix(in srgb, var(--yellow) 22%, var(--bg-card)); color: var(--text-primary); } .ex-v.bad { background: color-mix(in srgb, var(--red) 14%, var(--bg-card)); color: var(--red); }
 .ex-card footer { margin-top: auto; }
+.rc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.rc-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-hover); }
+.rc-tile span { font-size: .8rem; color: var(--text-secondary); } .rc-tile b { font-size: 1.35rem; } .rc-tile small { font-size: .8rem; color: var(--text-secondary); }
+.rc-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; } .rc-two .card { margin: 0; }
+.rc-tabs { margin-bottom: 10px; flex-wrap: wrap; } .rc-intro h3 { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .mo-intro h3 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .mo-test td:first-child { font-weight: 600; }
 .mo-pfs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
@@ -1563,6 +1569,7 @@ tr[data-sym] { cursor: pointer; }
         <li><a href="#" data-page="dashboard" class="active"><span class="nav-icon">&#x1F4CA;</span> Dashboard</a></li>
         <li><a href="#" data-page="knowledge"><span class="nav-icon">&#x1F4DA;</span> My Knowledge</a></li>
         <li><a href="#" data-page="concepts"><span class="nav-icon">&#x1F4A1;</span> Concepts</a></li>
+        <li><a href="#" data-page="reportcard"><span class="nav-icon">&#x1F4CB;</span> Report card</a></li>
         <li><a href="#" data-page="momentum"><span class="nav-icon">&#x1F4C8;</span> Momentum top 30</a></li>
         <li><a href="#" data-page="explain"><span class="nav-icon">&#x1F4D6;</span> Strategies explained</a></li>
         <li><a href="#" data-page="strategies"><span class="nav-icon">&#x2694;&#xFE0F;</span> Strategies</a></li>
@@ -1629,6 +1636,10 @@ tr[data-sym] { cursor: pointer; }
         <header class="page-header"><h2>Extracted Concepts</h2></header>
         <div class="search-bar"><input type="text" id="concept-search" placeholder="Search concepts..." /></div>
         <div class="cards-grid" id="concepts-grid"></div>
+      </div>
+      <div id="page-reportcard" class="page">
+        <header class="page-header"><h2>Report card <small class="muted">live paper results of the app's calls</small></h2></header>
+        <div id="reportcard-container"></div>
       </div>
       <div id="page-momentum" class="page">
         <header class="page-header"><h2>Momentum top 30 <small class="muted">paper portfolio</small></h2></header>
@@ -3920,6 +3931,7 @@ class App {
       case 'knowledge': this.ui.renderKnowledgeLibrary(); break;
       case 'concepts': this.ui.renderConcepts(); break;
       case 'strategies': this.ui.renderStrategies(); break;
+      case 'reportcard': if (window.ReportCard) ReportCard.render(document.getElementById('reportcard-container')); break;
       case 'momentum': if (window.Momentum) Momentum.render(document.getElementById('momentum-container')); break;
       case 'explain': if (window.Explain) Explain.render(document.getElementById('explain-container')); break;
       case 'analyze': await this.ui.renderAnalysis(); break;

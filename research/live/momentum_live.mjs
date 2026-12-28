@@ -22,13 +22,14 @@ import { execFileSync } from 'node:child_process';
 const [storeDir, outFile] = process.argv.slice(2);
 mkdirSync(storeDir, { recursive: true });
 const PANEL = join(storeDir, 'panel.json.gz'), STATE = join(storeDir, 'state.json');
-const KEEP_DAYS = 300, TOP = 30, COST = 0.0025, START_CAPITAL = 1e6;
+const KEEP_DAYS = 420, TOP = 30, COST = 0.0025, START_CAPITAL = 1e6;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 const iso = d => d.toISOString().slice(0, 10);
 const istToday = () => iso(new Date(Date.now() + 19800e3));
 
 // ---------- price store ----------
-let P = existsSync(PANEL) ? JSON.parse(gunzipSync(readFileSync(PANEL))) : { days: [], s: {} };   // s[sym] = { c:[], o:[], v:[] }
+let P = existsSync(PANEL) ? JSON.parse(gunzipSync(readFileSync(PANEL))) : { days: [], s: {} };   // s[sym] = { o, h, l, c, v (₹ traded), q (shares traded) }
+if (P.days.length && !P.v2) P = { days: [], s: {} };   // older store without high/low: rebuild
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function bhav(date) {   // → Map(sym → {o, c, prev, v}) or null when there is no file (holiday / not yet out)
   const [y, m, d] = date.split('-');
@@ -40,7 +41,7 @@ async function bhav(date) {   // → Map(sym → {o, c, prev, v}) or null when t
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const txt = await r.text(), lines = txt.trim().split(/\r?\n/), head = lines[0].split(',').map(x => x.trim());
       const col = n => head.indexOf(n);
-      const iD = col('DATE1'), iS = col('SYMBOL'), iSe = col('SERIES'), iO = col('OPEN_PRICE'), iC = col('CLOSE_PRICE'), iP = col('PREV_CLOSE'), iT = col('TURNOVER_LACS');
+      const iD = col('DATE1'), iS = col('SYMBOL'), iSe = col('SERIES'), iO = col('OPEN_PRICE'), iH = col('HIGH_PRICE'), iL = col('LOW_PRICE'), iC = col('CLOSE_PRICE'), iP = col('PREV_CLOSE'), iT = col('TURNOVER_LACS'), iQ = col('TTL_TRD_QNTY');
       if (iS < 0 || iC < 0) throw new Error('unexpected columns');
       // NSE answers some holiday dates with another day's file: use a file only if its own date is the one asked for
       const fileDate = iD >= 0 ? new Date(lines[1].split(',')[iD].trim() + ' UTC') : null;
@@ -50,8 +51,8 @@ async function bhav(date) {   // → Map(sym → {o, c, prev, v}) or null when t
         const p = l.split(',').map(x => x.trim());
         if (COMPANIES && !COMPANIES.has(p[iS])) continue;   // companies only: no ETFs, bonds or funds
         if (!/^(EQ|BE)$/.test(p[iSe])) continue;
-        const c = +p[iC], o = +p[iO], prev = +p[iP], v = +p[iT] * 1e5;
-        if (c > 0) out.set(p[iS], { o: o > 0 ? o : c, c, prev, v: isFinite(v) ? v : 0 });
+        const c = +p[iC], o = +p[iO], prev = +p[iP], v = +p[iT] * 1e5, hh = +p[iH], ll = +p[iL], q = +p[iQ];
+        if (c > 0) { const O = o > 0 ? o : c; out.set(p[iS], { o: O, h: Math.max(hh > 0 ? hh : c, O, c), l: Math.min(ll > 0 ? ll : c, O, c), c, prev, v: isFinite(v) ? v : 0, q: isFinite(q) ? q : 0 }); }
       }
       return out.size > 500 ? out : null;
     } catch (e) { if (t === 2) { console.log('  ', date, 'failed:', e.message); return null; } await sleep(3000 * (t + 1)); }
@@ -59,7 +60,7 @@ async function bhav(date) {   // → Map(sym → {o, c, prev, v}) or null when t
 }
 
 function datesAfter(last, until) {
-  const out = []; const d = new Date((last || iso(new Date(Date.parse(until) - 430 * 864e5))) + 'T00:00:00Z');
+  const out = []; const d = new Date((last || iso(new Date(Date.parse(until) - 610 * 864e5))) + 'T00:00:00Z');
   // weekends too: NSE sometimes trades on them (Diwali Muhurat session, budget-day Saturdays); a missing session would
   // make the next day's PREV_CLOSE look like a corporate action
   for (d.setUTCDate(d.getUTCDate() + 1); iso(d) <= until; d.setUTCDate(d.getUTCDate() + 1)) out.push(iso(d));
@@ -117,7 +118,7 @@ function factorOf(subject) {   // price factor on the ex-date (new price ÷ old 
 }
 function applyFactor(sym, k, f, why) {   // scale this share's prices before day k by f
   const s = P.s[sym]; if (!s) return;
-  for (let j = 0; j < k; j++) { if (s.c[j] > 0) s.c[j] *= f; if (s.o[j] > 0) s.o[j] *= f; }
+  for (let j = 0; j < k; j++) { for (const x of ['o', 'h', 'l', 'c']) if (s[x][j] > 0) s[x][j] *= f; if (s.q[j] > 0) s.q[j] /= f; }
   adjustments.push({ date: P.days[k], sym, factor: +f.toFixed(4), why });
   if (S) for (const pf of Object.values(S.pf)) { const h = pf.hold[sym]; if (h && h.since < P.days[k]) { h.q /= f; h.entry *= f; } }
 }
@@ -155,22 +156,23 @@ async function addDays() {
     const n = P.days.length; P.days.push(d);
     for (const [sym, x] of b) {
       let s = P.s[sym];
-      if (!s) { s = P.s[sym] = { c: new Array(n).fill(null), o: new Array(n).fill(null), v: new Array(n).fill(null) }; }
+      if (!s) { s = P.s[sym] = Object.fromEntries(['o', 'h', 'l', 'c', 'v', 'q'].map(k => [k, new Array(n).fill(null)])); }
       // corporate action: NSE's PREV_CLOSE is adjusted on the ex-date
       let lastC = null; for (let j = n - 1; j >= 0 && j >= n - 10; j--) if (s.c[j] > 0) { lastC = s.c[j]; break; }
       if (lastC && x.prev > 0 && Math.abs(x.prev / lastC - 1) > 0.02) {
         const f = x.prev / lastC;
-        for (let j = 0; j < n; j++) { if (s.c[j] > 0) s.c[j] *= f; if (s.o[j] > 0) s.o[j] *= f; }
+        for (let j = 0; j < n; j++) for (const k of ['o', 'h', 'l', 'c']) if (s[k][j] > 0) s[k][j] *= f;
+        for (let j = 0; j < n; j++) if (s.q[j] > 0) s.q[j] /= f;
         adjustments.push({ date: d, sym, factor: +f.toFixed(4) });
         if (S) for (const pf of Object.values(S.pf)) { const h = pf.hold[sym]; if (h) { h.q /= f; h.entry *= f; } }
       }
-      s.c.push(x.c); s.o.push(x.o); s.v.push(x.v);
+      for (const k of ['o', 'h', 'l', 'c', 'v', 'q']) s[k].push(x[k]);
     }
-    for (const s of Object.values(P.s)) if (s.c.length < P.days.length) { s.c.push(null); s.o.push(null); s.v.push(null); }
+    for (const s of Object.values(P.s)) if (s.c.length < P.days.length) for (const k of ['o', 'h', 'l', 'c', 'v', 'q']) s[k].push(null);
   }
   // keep the last KEEP_DAYS days; drop shares with no trade in that window
   const cut = Math.max(0, P.days.length - KEEP_DAYS);
-  if (cut) { P.days = P.days.slice(cut); for (const k of Object.keys(P.s)) { const s = P.s[k]; s.c = s.c.slice(cut); s.o = s.o.slice(cut); s.v = s.v.slice(cut); } }
+  if (cut) { P.days = P.days.slice(cut); for (const k of Object.keys(P.s)) { const s = P.s[k]; for (const f of ['o', 'h', 'l', 'c', 'v', 'q']) s[f] = s[f].slice(cut); } }
   for (const k of Object.keys(P.s)) if (!P.s[k].c.some(x => x > 0)) delete P.s[k];
 }
 
@@ -179,6 +181,7 @@ await splitsAndBonuses();
 const days = P.days, N = days.length;
 console.log('store', N, 'days', days[0], '→', days[N - 1], 'shares', Object.keys(P.s).length, 'adjusted', adjustments.length);
 if (N < 260) throw new Error('need at least 260 days of prices');
+if (process.env.STORE_ONLY) { P.v2 = true; writeFileSync(PANEL, gzipSync(JSON.stringify(P))); process.exit(0); }
 
 // last close carried forward (for valuation)
 const closeAt = (s, i) => { for (let j = i; j >= 0 && j >= i - 10; j--) if (s.c[j] > 0) return s.c[j]; return null; };
@@ -303,5 +306,6 @@ const out = {
 };
 writeFileSync(outFile, JSON.stringify(out));
 writeFileSync(STATE, JSON.stringify(state));
+P.v2 = true;
 writeFileSync(PANEL, gzipSync(JSON.stringify(P)));
 console.log('as of', out.asOf, 'eligible', out.eligible, 'top 5', out.top.slice(0, 5).map(x => x.sym).join(' '), 'portfolios', out.portfolios.map(p => p.value).join(' / '));

@@ -1,4 +1,4 @@
-name: Momentum top 30 (paper portfolio)
+name: Momentum top 30 and report card (paper)
 
 # Runs the live paper portfolio (research/live/momentum_live.mjs) every weekday evening after NSE's daily file is out,
 # and uploads data/momentum-live.json to the site. Paper only: no broker, no orders.
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       CP_USER: kuhuorgi
       CP_HOST: ${{ vars.CPANEL_HOST || 'kuhu.org.in' }}
@@ -35,27 +35,32 @@ jobs:
           mkdir -p store
           if git ls-remote --exit-code --heads origin momentum-live >/dev/null; then
             git fetch -q --depth 1 origin momentum-live && git show FETCH_HEAD:state.json > store/state.json
+            git show FETCH_HEAD:report-state.json > store/report-state.json 2>/dev/null || rm -f store/report-state.json
           fi
       - name: Price store
         uses: actions/cache/restore@v4
         with:
           path: store/panel.json.gz
-          key: mm-panel3-${{ github.run_id }}
-          restore-keys: mm-panel3-
+          key: mm-panel4-${{ github.run_id }}
+          restore-keys: mm-panel4-
       - name: Run
         run: node research/live/momentum_live.mjs store momentum-live.json
+      - name: Report card (paper trades of the app's Buy calls and counted strategies)
+        env:
+          NODE_OPTIONS: --max-old-space-size=6000
+        run: node research/live/report_card.mjs store store/report-state.json report-card.json
       - name: Save price store
         uses: actions/cache/save@v4
         with:
           path: store/panel.json.gz
-          key: mm-panel3-${{ github.run_id }}
+          key: mm-panel4-${{ github.run_id }}
       - name: Save portfolio state
         run: |
           git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
           mkdir sb && cd sb && git init -q && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           if git ls-remote --exit-code --heads origin momentum-live >/dev/null; then git fetch -q --depth 1 origin momentum-live && git checkout -q -b momentum-live FETCH_HEAD; else git checkout -q --orphan momentum-live; fi
-          cp ../store/state.json ../momentum-live.json .
-          git add state.json momentum-live.json && (git commit -qm "Momentum paper portfolio $(date -u +%F)" || true) && git push -q origin momentum-live
+          cp ../store/state.json ../momentum-live.json ../store/report-state.json ../report-card.json .
+          git add state.json momentum-live.json report-state.json report-card.json && (git commit -qm "Momentum paper portfolio $(date -u +%F)" || true) && git push -q origin momentum-live
       - name: Upload to the site
         if: env.CP_TOKEN != ''
         run: |
@@ -65,12 +70,12 @@ jobs:
             --data-urlencode cpanel_jsonapi_module=Fileman --data-urlencode cpanel_jsonapi_func=mkdir --data-urlencode "path=$SITE" --data-urlencode name=data >/dev/null || true
           # the host sometimes answers with a bot-check page instead of JSON: retry for up to ~15 minutes
           for try in 1 2 3 4 5 6 7 8; do
-            if curl -sS -H "$AUTH" "$BASE/execute/Fileman/upload_files" -F "dir=$SITE/data" -F overwrite=1 -F "file-1=@momentum-live.json" \
+            if curl -sS -H "$AUTH" "$BASE/execute/Fileman/upload_files" -F "dir=$SITE/data" -F overwrite=1 -F "file-1=@momentum-live.json" -F "file-2=@report-card.json" \
                 | python3 -c 'import json,sys
           raw=sys.stdin.read()
           try: j=json.loads(raw)
           except Exception: print("not JSON:", raw[:120].replace(chr(10)," ")); sys.exit(1)
-          print(json.dumps(j)[:300]); sys.exit(0 if j.get("status")==1 else 1)'; then exit 0; fi
+          print(json.dumps(j)[:300]); sys.exit(0 if j.get("status")==1 and (j.get("data") or {}).get("failed",0)==0 else 1)'; then exit 0; fi
             echo "upload failed (try $try)"; sleep $((try * 30))
           done
           exit 1
