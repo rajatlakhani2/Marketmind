@@ -299,7 +299,7 @@
     // shares the signal lost money, so it is a "don't buy / book profit" warning there only (owner's decision 28 Dec 2026).
     const zr = ((st.cs && st.cs.results) || []).find(r => r.id === 'lib_s_zone_candle_short');
     const zoneWarn = !!(zr && zr.status === 'Active' && m.val20 != null && m.val20 < 50);
-    const h10 = ((st.md && st.md.priceHistory) || []).length > 60;
+    const h10 = ((st.md && st.md['1d'] && st.md['1d'].priceHistory) || []).length > 60;
     const checks = [
       [sw ? 'Tested buy signal: trend-template breakout' : 'The tested strategies together say Buy', c || sw ? long : null, 20],
       ['Daily trend is up', d.trend ? d.trend === 'Bullish' : null, 8],
@@ -330,7 +330,7 @@
     const gapWarn = m.gapDown ? `⚠️ Heavy-volume gap-down ${m.gapDown.daysAgo === 0 ? 'today' : m.gapDown.daysAgo === 1 ? 'yesterday' : m.gapDown.daysAgo + ' trading days ago'}: it opened ${Math.abs(m.gapDown.gap)}% lower on 3× its usual trading and closed weak, often a sign of bad news such as poor results. In the 10-year test such shares trailed NIFTY by about 2% over the next 1–3 months, in both earlier and recent years. Avoid buying for now.` : '';
     const warn0 = zoneWarn ? '⚠️ Sell zone + rejection candle: sellers pushed the price back down from an area where they sold before. On mid and small shares this was followed by falls in both the earlier and the recent years of the test. Don\'t buy here; if you hold, consider booking some profit.' : '';
     const strength = call === 'WAIT' ? '' : score >= 0.8 ? 'strong' : score >= 0.6 ? 'medium' : 'weak';
-    const lv = sw && !(c && c.tone === 'long') && m.atr ? { entry: rs(m.price), stop: (root.Plan && Plan.signal(st.symbol || (st.md && st.md.symbol)) || {}).stop || m.price - 2 * m.atr, target: 'trail the 10-day low once up 1R' } : c && c.tone === 'long' ? { entry: c.buyLow === c.buyHigh ? rs(c.buyLow) : `${rs(c.buyLow)}–${rs(c.buyHigh)}`, stop: c.stop, target: c.sell1 } : d.action === 'BUY' ? { entry: rs(d.entry), stop: d.stop, target: d.target } : null;
+    const lv = sw && !(c && c.tone === 'long') && m.atr ? { entry: rs(m.price), stop: (root.Plan && Plan.signal(st.symbol || (st.md && st.md['1d'] && st.md['1d'].symbol)) || {}).stop || m.price - 2 * m.atr, target: 'trail the 10-day low once up 1R' } : c && c.tone === 'long' ? { entry: c.buyLow === c.buyHigh ? rs(c.buyLow) : `${rs(c.buyLow)}–${rs(c.buyHigh)}`, stop: c.stop, target: c.sell1 } : d.action === 'BUY' ? { entry: rs(d.entry), stop: d.stop, target: d.target } : null;
     const warn = [gapWarn, warn0].filter(Boolean);
     return { call, why, strength, checks, pass, total: known.length, lv, score100, warn };
   }

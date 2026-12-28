@@ -187,11 +187,15 @@
         : '<p class="home-empty">Nothing yet: alerts appear here on days something happens on your shares.</p>'}
       ${e.emailable ? `<label class="ev-mail"><input type="checkbox" data-evmail ${e.email ? 'checked' : ''}> Also email me these</label>` : ''}</div>`;
   }
-  async function eveningCheck() {
-    if (!(root.Account && Account.user)) return;
+  async function eveningCheck(tries = 0) {
+    if (!(root.Account && Account.user)) { if (tries < 30) setTimeout(() => eveningCheck(tries + 1), 10000); return; }   // waits for sign-in (5 min)
     try {
       const e = await j('api/signals.php?action=mine'), d = (e.days || [])[0];
-      if (d && !d.seen && d.items.length) toast(`🔔 ${d.items.length} evening alert${d.items.length > 1 ? 's' : ''}: ${d.items.slice(0, 2).map(x => x.sym || 'momentum').join(', ')}${d.items.length > 2 ? '…' : ''} (bell → Alerts)`, d.items.some(x => x.k === 'warn') ? 'warning' : 'info');
+      let shown = null; try { shown = localStorage.getItem('mm-evening-toast'); } catch { /* ok */ }
+      if (d && !d.seen && d.items.length && shown !== d.d) {
+        try { localStorage.setItem('mm-evening-toast', d.d); } catch { /* ok */ }
+        toast(`🔔 ${d.items.length} evening alert${d.items.length > 1 ? 's' : ''}: ${d.items.slice(0, 2).map(x => x.sym || 'momentum').join(', ')}${d.items.length > 2 ? '…' : ''} (bell → Alerts)`, d.items.some(x => x.k === 'warn') ? 'warning' : 'info');
+      }
     } catch { /* quiet */ }
   }
   setTimeout(eveningCheck, 9000);

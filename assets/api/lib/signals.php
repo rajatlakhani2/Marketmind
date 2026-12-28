@@ -32,9 +32,14 @@ function mm_signals_process(PDO $pdo, ?string $nonce = null): array {
     if (!is_array($d) || empty($d['asOf']) || empty($d['nonce'])) return ['skipped' => 'unreadable file'];
     if ($nonce !== null && !hash_equals((string) $d['nonce'], $nonce)) return ['skipped' => 'nonce does not match'];
     if (strtotime((string) $d['asOf']) < time() - 5 * 86400) return ['skipped' => 'file is old'];
-    $done = mm_get_meta($pdo, 'signals_done');
-    if (($done['nonce'] ?? '') === $d['nonce'] || ($done['asOf'] ?? '') === $d['asOf']) return ['skipped' => 'already done for ' . $d['asOf']];
-    mm_set_meta($pdo, 'signals_done', ['asOf' => $d['asOf'], 'nonce' => $d['nonce'], 'at' => mm_now()]);
+    // one process at a time (the job's call and a user opening the app can arrive together): no double sends
+    $lock = (int) $pdo->query("SELECT GET_LOCK('mm_signals', 0)")->fetchColumn();
+    if ($lock !== 1) return ['skipped' => 'already running'];
+    try {
+        $done = mm_get_meta($pdo, 'signals_done');
+        if (($done['nonce'] ?? '') === $d['nonce'] || ($done['asOf'] ?? '') === $d['asOf']) return ['skipped' => 'already done for ' . $d['asOf']];
+        mm_set_meta($pdo, 'signals_done', ['asOf' => $d['asOf'], 'nonce' => $d['nonce'], 'at' => mm_now()]);
+    } finally { $pdo->query("SELECT RELEASE_LOCK('mm_signals')"); }
 
     $signals = is_array($d['signals'] ?? null) ? $d['signals'] : [];
     $buy = array_flip(is_array($d['buy'] ?? null) ? $d['buy'] : []);
