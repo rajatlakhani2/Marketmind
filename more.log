@@ -1,0 +1,8 @@
+shares 4502 days 2710 2015-12-24 → 2026-12-24
+news-gap events 11474
+Gap-up, all                                  20d -0.85% (earlier -1.64 / recent -0.12) n=8819 | 40d -0.26% (earlier -1.31 / recent 0.74) n=8734 | 60d 0.5% (earlier -0.99 / recent 1.94) n=8650
+Gap-up, held into the close                  20d -0.39% (earlier -1.3 / recent 0.39) n=4030 | 40d 0.29% (earlier -1.36 / recent 1.73) n=3990 | 60d 0.92% (earlier -1.45 / recent 3.03) n=3948
+Gap-up, faded (closed in the bottom half)    20d -1.24% (earlier -1.91 / recent -0.58) n=4789 | 40d -0.72% (earlier -1.28 / recent -0.15) n=4744 | 60d 0.14% (earlier -0.64 / recent 0.95) n=4702
+Gap-down, all                                20d -1.3% (earlier -2.02 / recent -0.75) n=2501 | 40d -0.71% (earlier -1.94 / recent 0.25) n=2475 | 60d -0.93% (earlier -2.37 / recent 0.21) n=2456
+Gap-down, closed weak                        20d -2.18% (earlier -2.05 / recent -2.28) n=1332 | 40d -1.57% (earlier -1.37 / recent -1.74) n=1319 | 60d -2.01% (earlier -2.16 / recent -1.89) n=1312
+pairs {"all":{"cagr":1.7,"maxDD":5.3,"sharpe":0.69},"earlier":{"cagr":2.1,"maxDD":5.3,"sharpe":0.74},"recent":{"cagr":1.2,"maxDD":2.9,"sharpe":0.62},"trades":{"n":927,"avg":0.36,"win":57.3,"stops":35,"days":19.7}}
