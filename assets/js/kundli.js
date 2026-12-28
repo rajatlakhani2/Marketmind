@@ -35,8 +35,20 @@
     const hi20 = h.length > 21 ? Math.max(...h.slice(-21, -1).map(x => x.high)) : null;
     // average traded value of the last 20 days in ₹ crore (the test's share size: 50+ large, 5–50 mid, under 5 small)
     const val20 = h.length >= 20 ? h.slice(-20).reduce((a, x) => a + (x.close || 0) * (x.volume || 0), 0) / 20 / 1e7 : null;
+    // Heavy-volume gap-down that closed weak, in the last 10 trading days: opened 4%+ below the previous close on 3×+
+    // the usual traded value (50-day average, ₹1 cr+ a day) and closed in the bottom half of the day's range. In the
+    // full-market test (more.mjs, 28 Dec 2026) such shares trailed NIFTY by about 2% over the next 1–3 months, in both
+    // the earlier and the recent years and on large, mid and small shares alike.
+    let gapDown = null;
+    for (let i = h.length - 1; i >= Math.max(51, h.length - 10); i--) {
+      const x = h[i], pc = h[i - 1] && h[i - 1].close; if (!(x && pc >= 20 && x.open > 0)) continue;
+      const gap = x.open / pc - 1; if (gap > -0.04 || gap < -0.35) continue;
+      let sum = 0; for (let j = i - 50; j < i; j++) sum += (h[j].close || 0) * (h[j].volume || 0);
+      const avg = sum / 50, val = x.close * (x.volume || 0), rng = x.high - x.low;
+      if (avg >= 1e7 && val >= 3 * avg && rng > 0 && (x.close - x.low) / rng < 0.5) { gapDown = { daysAgo: h.length - 1 - i, gap: +(gap * 100).toFixed(1), time: x.time }; break; }
+    }
     return {
-      val20,
+      val20, gapDown,
       trendTemplate: !!(s150 && sma(c, 200) && s200ago && p > s150 && s150 > sma(c, 200) && sma(c, 200) > s200ago && sma(c, 50) > s150 && lo && p > 1.3 * lo && hi && p > 0.75 * hi) ? 1 : 0,
       breakout20: hi20 && p > hi20 ? 1 : 0, sma150: s150,
       atr: (() => { const n = h.length; if (n < 16) return null; let t = 0; for (let i = n - 14; i < n; i++) t += Math.max(h[i].high - h[i].low, Math.abs(h[i].high - c[i - 1]), Math.abs(h[i].low - c[i - 1])); return t / 14; })(),
@@ -287,6 +299,7 @@
     // shares the signal lost money, so it is a "don't buy / book profit" warning there only (owner's decision 28 Dec 2026).
     const zr = ((st.cs && st.cs.results) || []).find(r => r.id === 'lib_s_zone_candle_short');
     const zoneWarn = !!(zr && zr.status === 'Active' && m.val20 != null && m.val20 < 50);
+    const h10 = ((st.md && st.md.priceHistory) || []).length > 60;
     const checks = [
       [sw ? 'Tested buy signal: trend-template breakout' : 'The tested strategies together say Buy', c || sw ? long : null, 20],
       ['Daily trend is up', d.trend ? d.trend === 'Bullish' : null, 8],
@@ -294,6 +307,7 @@
       ['Price is above its 200-day average', m.sma200 ? m.price > m.sma200 : null, 12],
       ['Strong uptrend (trend template: 50 > 150 > 200-day, near 52-week high)', m.sma150 ? m.trendTemplate === 1 : null, 15],
       ['Not inside a daily sell (supply) zone', d.action ? d.action !== 'SELL' : null, 6],
+      ['No heavy-volume gap-down that closed weak in the last 10 days', h10 ? !m.gapDown : null, 8],
       ['No sell-zone rejection candle (checked on mid and small shares)', zr && m.val20 != null && m.val20 < 50 ? !zoneWarn : null, 10],
       ['RSI is not overbought (below 70)', m.rsi != null ? m.rsi < 70 : null, 5],
       ['NIFTY is above its 200-day average', mk ? mk.above200 : null, 10],
@@ -312,9 +326,12 @@
     else if (long && red.length) { call = 'WAIT'; why = 'A tested strategy says buy, but a red risk flag says wait.'; }
     else { call = 'WAIT'; why = long ? 'Not enough checks agree.' : buySignals.length ? `${buySignals.join(', ')} ${buySignals.length > 1 ? 'give' : 'gives'} a buy signal, but taken together the tested strategies say ${c && c.verdict ? c.verdict.toLowerCase() : 'wait'}.` : 'No tested strategy has a buy signal today.'; }
     if (zoneWarn && call === 'BUY') { call = 'WAIT'; why = 'A tested strategy says buy, but price is at a sell zone with a rejection candle. On mid and small shares this was followed by falls in the 10-year test, so wait.'; }
-    const warn = zoneWarn ? '⚠️ Sell zone + rejection candle: sellers pushed the price back down from an area where they sold before. On mid and small shares this was followed by falls in both the earlier and the recent years of the test. Don\'t buy here; if you hold, consider booking some profit.' : '';
+    if (m.gapDown && call === 'BUY') { call = 'WAIT'; why = 'A tested strategy says buy, but the share gapped down on heavy volume and closed weak in the last 10 days. Such shares kept trailing NIFTY for 1–3 months in the 10-year test, so wait.'; }
+    const gapWarn = m.gapDown ? `⚠️ Heavy-volume gap-down ${m.gapDown.daysAgo === 0 ? 'today' : m.gapDown.daysAgo === 1 ? 'yesterday' : m.gapDown.daysAgo + ' trading days ago'}: it opened ${Math.abs(m.gapDown.gap)}% lower on 3× its usual trading and closed weak, often a sign of bad news such as poor results. In the 10-year test such shares trailed NIFTY by about 2% over the next 1–3 months, in both earlier and recent years. Avoid buying for now.` : '';
+    const warn0 = zoneWarn ? '⚠️ Sell zone + rejection candle: sellers pushed the price back down from an area where they sold before. On mid and small shares this was followed by falls in both the earlier and the recent years of the test. Don\'t buy here; if you hold, consider booking some profit.' : '';
     const strength = call === 'WAIT' ? '' : score >= 0.8 ? 'strong' : score >= 0.6 ? 'medium' : 'weak';
     const lv = sw && !(c && c.tone === 'long') && m.atr ? { entry: rs(m.price), stop: (root.Plan && Plan.signal(st.symbol || (st.md && st.md.symbol)) || {}).stop || m.price - 2 * m.atr, target: 'trail the 10-day low once up 1R' } : c && c.tone === 'long' ? { entry: c.buyLow === c.buyHigh ? rs(c.buyLow) : `${rs(c.buyLow)}–${rs(c.buyHigh)}`, stop: c.stop, target: c.sell1 } : d.action === 'BUY' ? { entry: rs(d.entry), stop: d.stop, target: d.target } : null;
+    const warn = [gapWarn, warn0].filter(Boolean);
     return { call, why, strength, checks, pass, total: known.length, lv, score100, warn };
   }
 
@@ -324,7 +341,7 @@
     const top = [...v.checks.filter(x => x[1] === (v.call !== 'BUY' ? false : true)), ...v.checks.filter(x => x[1] === (v.call !== 'BUY'))].filter(x => x[1] !== null).slice(0, 3);
     put('kd-verdict', `<div class="kd-v ${cls}"><div class="kd-call"><b>${v.call}</b>${v.strength ? `<span>${v.strength}</span>` : ''}<div class="kd-ring" style="--p:${v.score100}" title="Weighted score out of 100"><i>${v.score100}</i></div><span>score</span></div>
       <div class="kd-why"><p class="kd-do">${v.call === 'BUY' ? 'Consider buying' : v.call === 'SELL' ? 'Sell or avoid' : 'Wait for now'}</p><p><b>Score ${v.score100}/100 · ${v.pass} of ${v.total} checks pass.</b> ${esc(v.why)}</p>
-      ${v.warn ? `<p class="kd-warn">${esc(v.warn)}</p>` : ''}
+      ${v.warn.map(w => `<p class="kd-warn">${esc(w)}</p>`).join('')}
       ${v.lv ? `<p class="kd-lv">${v.call === 'BUY' ? '' : '<b>Levels to watch</b> (not a buy today): '}Entry ${v.lv.entry} · Stop ${rs(v.lv.stop)} · ${typeof v.lv.target === 'string' ? 'Exit: ' + v.lv.target : 'Target ' + rs(v.lv.target)}${v.lv.stop && m.price ? ` · risk ${pct((v.lv.stop / m.price - 1) * 100)}` : ''}</p>` : ''}
       ${(() => { const z = v.call === 'BUY' && v.lv && root.Plan ? Plan.size(m.price, v.lv.stop) : null; return z && z.qty ? `<p class="kd-size">Size: <b>${z.qty} shares</b> (₹${Math.round(z.value).toLocaleString('en-IN')}), risking ₹${Math.round(z.risk).toLocaleString('en-IN')} of your ₹${Math.round(Plan.settings().capital).toLocaleString('en-IN')} capital</p>` : ''; })()}
       <ul class="kd-checks">${(mode === 'expert' ? v.checks : top).map(([t, ok, wt]) => `<li class="${ok === null ? 'muted' : ok ? 'up' : 'down'}">${ok === null ? '–' : ok ? '✓' : '✗'} ${esc(t)}${mode === 'expert' ? ` <small class="muted">weight ${wt}</small>` : ''}</li>`).join('')}</ul>

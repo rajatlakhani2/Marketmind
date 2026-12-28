@@ -23,7 +23,7 @@
   <script src="js/conditions.js?v=14"></script>
   <script src="js/library.js?v=14"></script>
   <script src="js/plain.js?v=2"></script>
-  <script src="js/explain.js?v=2"></script>
+  <script src="js/explain.js?v=3"></script>
   <script src="js/momentum.js?v=2"></script>
   <script src="js/tiers.js?v=2"></script>
   <script src="js/consensus.js?v=20"></script>
@@ -51,7 +51,7 @@
   <script src="js/journal.js?v=4"></script>
   <script src="js/plan.js?v=4"></script>
   <script src="js/hub.js?v=3"></script>
-  <script src="js/kundli.js?v=16"></script>
+  <script src="js/kundli.js?v=17"></script>
   <script src="js/cockpit.js?v=9"></script>
   <script src="js/home.js?v=35"></script>
   <style>
@@ -1536,6 +1536,12 @@ body { -webkit-font-smoothing: antialiased; }
 .mo-keys { display: flex; flex-wrap: wrap; gap: 14px; font-size: .82rem; margin-top: 6px; } .mo-keys i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .mo-tabs { margin-bottom: 10px; flex-wrap: wrap; } .mo-more summary { cursor: pointer; font-weight: 600; margin: 10px 0; }
 tr[data-sym] { cursor: pointer; }
+.ex-other summary { cursor: pointer; padding: 2px 0; } .ex-other[open] summary { margin-bottom: 8px; }
+.ex-other-list { display: flex; flex-direction: column; gap: 10px; }
+.ex-other-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 14px; border: 1px solid var(--border); border-left: 4px solid var(--text-secondary); border-radius: 12px; padding: 10px 14px; }
+.ex-other-row.good { border-left-color: var(--green); } .ex-other-row.weak { border-left-color: var(--yellow); }
+.ex-other-row h4 { margin: 0 0 4px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .ex-other-row p { margin: 0 0 4px; font-size: .9rem; line-height: 1.5; }
+@media (max-width: 700px) { .ex-other-row { grid-template-columns: 1fr; gap: 4px; } }
 .kd-warn { background: rgba(192,53,42,.08); border-left: 4px solid var(--red); border-radius: 0 10px 10px 0; padding: 8px 12px; font-size: .9rem; font-weight: 600; margin: 8px 0; }
 .ex-remark { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 12px 12px 0; padding: 10px 14px; font-size: .9rem; line-height: 1.55; }
 .ex-remark b { display: block; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); margin-bottom: 2px; } .ex-remark p { margin: 0; }

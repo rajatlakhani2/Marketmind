@@ -156,6 +156,24 @@
   const ROLE = id => { const t = root.Tiers ? Tiers.info(id) : null; const k = t ? t.tier : 'unproven';
     return k === 'proven' ? ['good', 'Counts fully in the app\'s Buy/Wait/Sell call'] : k === 'watch' ? ['weak', 'Counts half in the app\'s call'] : ['bad', 'Shown for information only, not counted in the app\'s call']; };
 
+  // Other strategies tested on the whole market (28 Dec 2026): portfolio, sector, event and F&O strategies used by
+  // professional traders. [name, what it does, result (10 years, after costs), remark, kind, what the app does]
+  // kind: good = beat NIFTY in both the earlier and the recent years, weak = mixed, bad = didn't beat NIFTY.
+  const OTHER = [
+    ['Calm momentum (top 30)', 'Each month, the 30 strongest shares of the last 6 and 12 months, picked only among the steadier half of shares.', '17.7% a year (NIFTY 11.8%), worst fall −34%. FY17–23: 15.1%, FY24 on: 22.3%.', 'The steadiest result of all: it beat NIFTY in both periods with a smaller worst fall.', 'good', 'Paper portfolio on the Momentum top 30 page'],
+    ['Momentum top 30', 'The same, from all shares, always invested.', '21.1% a year, worst fall −42.5%. FY17–23: 12.5%, FY24 on: 36.8%.', 'Highest return, but it only matched NIFTY until 2023, lost money three years in a row (FY18–FY20) and fell 34% in FY23.', 'weak', 'Paper portfolio on the Momentum top 30 page'],
+    ['Momentum with safety switch', 'Momentum top 30, but in cash while NIFTY is below its 200-day average.', '17.9% a year, worst fall −39%. Recent worst fall only −15%.', 'Gives up some return for smaller falls in recent years; earlier it lagged NIFTY (8.0%).', 'weak', 'Paper portfolio on the Momentum top 30 page'],
+    ['Low volatility', 'Each month, the 30 calmest shares.', '10.2% a year, worst fall −26.5%.', 'Smallest falls, but returns below NIFTY. Suits capital protection, not growth.', 'bad', 'Not used'],
+    ['Closest to 52-week high', 'Each month, the 30 shares nearest their 52-week high.', '10.1% a year, worst fall −41%.', 'Below NIFTY and trades a lot. The 52-week-high signal works better as a single-share strategy (it counts half in the call).', 'bad', 'Not used'],
+    ['Sector rotation', 'Each month, hold the 2–4 strongest NSE sectors (through sector ETFs).', 'Top 2: 15.8% a year, worst fall −45%. All 14 sectors held equally: 14.6%. NIFTY: 12.0%.', 'Barely better than holding all sectors with no trading, behind NIFTY before 2023, and most of the gain came from one year (FY24, the PSU rally).', 'bad', 'Not used'],
+    ['Results-surprise drift', 'Buy after a big gap-up on 3× the usual volume (mostly results days) and hold 1–3 months.', 'About 0% against NIFTY (−0.9% after 1 month, +0.5% after 3 months).', 'No drift: the buying is done on the gap day itself.', 'bad', 'Not used'],
+    ['Gap-down that closed weak', 'A 4%+ gap-down on 3× the usual volume that closes in the bottom half of the day.', 'Trailed NIFTY by about 2% over the next 1–3 months.', 'Held in both the earlier and the recent years, on large, mid and small shares alike: a reliable "avoid" sign.', 'good', 'Warning in Stock 360 (a Buy becomes Wait for 10 days)', 'Works, as a warning'],
+    ['Pair trading (F&O)', 'Buy one share and sell a similar one when their usual gap widens; close when it returns.', '1.7% a year, worst fall −5%. Wins 57 trades in 100.', 'Safe but tiny: money sits idle most of the time and the wins are small. Below a fixed deposit.', 'bad', 'Not used'],
+    ['Selling NIFTY strangles (F&O)', 'Each month, sell a call and a put 3–7% away from NIFTY and keep the premium if NIFTY stays between them.', 'Without a stop: −5% to −24% a year. 5% away with a stop at 2× premium: +6.6% a year (worst fall −35%).', 'Wins 7–9 months in 10, then one month like March 2020 wipes out years of gains. Even the best version earned less than simply holding NIFTY (11.3%).', 'bad', 'Not used'],
+    ['Iron condor and straddle (F&O)', 'A strangle with protective wings bought further out; or selling the at-the-money call and put.', 'Lost money in every version tested (straddle with a stop: about 0%).', 'The wings cost more than they save; straddles are hit by every big move.', 'bad', 'Not used'],
+  ];
+  const OTHER_V = { good: 'Beat NIFTY in both periods', weak: 'Mixed', bad: 'Did not beat NIFTY' };
+
   const VERDICT = t => !t ? ['na', 'Not tested'] : t[1] >= 0.09 && t[4] > 0 ? ['good', 'Works a little'] : t[1] > 0.02 ? ['weak', 'Weak edge'] : ['bad', 'No real edge'];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const rs = r => `${r >= 0 ? '+' : '−'}₹${Math.abs(Math.round(r * 1000)).toLocaleString('en-IN')}`;
@@ -202,6 +220,14 @@
         <p><b>Which ones count (from 28 Dec 2026):</b> only strategies that made money across the whole market get a vote in the Buy / Wait / Sell call: <b>1 counts fully</b> (New long-term uptrend), <b>3 count half</b> (Near 52-week high, Trend turned up, Uptrend dip with momentum returning). The other 20 are still checked and shown on each stock, but don't change the call. Each card has our remark on why.</p>
         <p class="muted small">All strategies voting together (the app's overall call) made ${rs(v[1])} per trade on ₹1,000 risked (${(v[2] * 100).toFixed(0)}% winners). Past results are no promise of future profit; this is education, not investment advice.</p>
       </div>
+      <details class="card ex-other">
+        <summary><b>Other strategies we tested</b> <span class="muted">— portfolios, sectors, results days and F&O (${OTHER.length})</span></summary>
+        <p class="muted small">Tested in Dec 2026 on all NSE and BSE shares (option selling on NSE's own NIFTY option prices), 2016–2026, after costs. Yearly growth is compared with NIFTY 50 (11–12% a year over the same period).</p>
+        <div class="ex-other-list">${OTHER.map(([n, what, res, rem, k, app, label]) => `<div class="ex-other-row ${k}">
+          <div><h4>${esc(n)} <span class="ex-v ${k}">${label || OTHER_V[k]}</span></h4><p>${esc(what)}</p></div>
+          <div><p><b>Result:</b> ${esc(res)}</p><p><b>Our remark:</b> ${esc(rem)}</p><p class="ex-role ${k === 'good' ? 'good' : k === 'weak' ? 'weak' : 'bad'}">${esc(app)}</p></div>
+        </div>`).join('')}</div>
+      </details>
       <div class="ex-filters">
         <div class="seg">${[['all', `All ${ids.length}`], ['good', `Works a little (${counts.good})`], ['weak', `Weak (${counts.weak})`], ['bad', `No real edge (${counts.bad})`]].map(([k, l]) => `<button type="button" data-fv="${k}" class="${F.v === k ? 'active' : ''}">${l}</button>`).join('')}</div>
         <select id="ex-role" aria-label="Role in the app's call"><option value="all">Counted or not</option><option value="good"${F.r === 'good' ? ' selected' : ''}>Counts fully</option><option value="weak"${F.r === 'weak' ? ' selected' : ''}>Counts half</option><option value="bad"${F.r === 'bad' ? ' selected' : ''}>Shown only</option></select>
