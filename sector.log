@@ -1,0 +1,26 @@
+IT                     ^CNXIT                 2015-01-02
+Bank                   ^NSEBANK               2015-01-02
+Auto                   ^CNXAUTO               2015-01-02
+FMCG                   ^CNXFMCG               2015-01-02
+Pharma                 ^CNXPHARMA             2015-01-02
+Metal                  ^CNXMETAL              2015-01-02
+Realty                 ^CNXREALTY             2015-01-02
+Energy                 ^CNXENERGY             2015-01-02
+Infra                  ^CNXINFRA              2015-01-02
+PSU Bank               ^CNXPSUBANK            2015-01-02
+Media                  ^CNXMEDIA              2026-12-24
+PSE (govt companies)   ^CNXPSE                2015-01-02
+MNC                    ^CNXMNC                2015-01-02
+Consumption            ^CNXCONSUM             2015-01-02
+Services               ^CNXSERVICE            2026-12-24
+Commodities            ^CNXCMDT               2026-12-24
+Financial services     NIFTY_FIN_SERVICE.NS   2015-01-02
+sectors with 10+ years 14 IT, Bank, Auto, FMCG, Pharma, Metal, Realty, Energy, Infra, PSU Bank, PSE (govt companies), MNC, Consumption, Financial services
+Top 2 sectors                                      {"cagr":15.8,"maxDD":44.9,"sharpe":0.78} earlier {"cagr":9.4,"maxDD":44.9,"sharpe":0.51} recent {"cagr":29.2,"maxDD":23.1,"sharpe":1.38}
+Top 3 sectors                                      {"cagr":11.8,"maxDD":49.4,"sharpe":0.65} earlier {"cagr":6.6,"maxDD":49.4,"sharpe":0.41} recent {"cagr":22.4,"maxDD":24,"sharpe":1.16}
+Top 4 sectors                                      {"cagr":13.6,"maxDD":43.6,"sharpe":0.77} earlier {"cagr":9.5,"maxDD":43.6,"sharpe":0.56} recent {"cagr":21.9,"maxDD":21.5,"sharpe":1.19}
+Top 3, steadiness-adjusted score                   {"cagr":13.1,"maxDD":42.3,"sharpe":0.78} earlier {"cagr":9.8,"maxDD":42.3,"sharpe":0.6} recent {"cagr":19.8,"maxDD":21.9,"sharpe":1.15}
+Top 3, safety switch (cash when NIFTY < 200-day)   {"cagr":11.8,"maxDD":25.8,"sharpe":0.77} earlier {"cagr":6.1,"maxDD":25.8,"sharpe":0.45} recent {"cagr":23.7,"maxDD":16.3,"sharpe":1.4}
+Top 3, only sectors above their 200-day            {"cagr":11.1,"maxDD":46.7,"sharpe":0.63} earlier {"cagr":4.1,"maxDD":46.7,"sharpe":0.3} recent {"cagr":25.7,"maxDD":21.6,"sharpe":1.29}
+NIFTY 50                                           {"cagr":12,"maxDD":38.4,"sharpe":0.78} earlier {"cagr":12.6,"maxDD":38.4,"sharpe":0.76} recent {"cagr":10.9,"maxDD":15.8,"sharpe":0.87}
+All sectors, equal weight                          {"cagr":14.6,"maxDD":41.4,"sharpe":0.9} earlier {"cagr":12.7,"maxDD":41.4,"sharpe":0.76} recent {"cagr":18.1,"maxDD":20.5,"sharpe":1.25}
