@@ -48,7 +48,7 @@ jobs:
       - name: Report card (paper trades of the app's Buy calls and counted strategies)
         env:
           NODE_OPTIONS: --max-old-space-size=6000
-        run: node research/live/report_card.mjs store store/report-state.json report-card.json
+        run: node research/live/report_card.mjs store store/report-state.json report-card.json alerts-today.json momentum-live.json
       - name: Save price store
         uses: actions/cache/save@v4
         with:
@@ -70,7 +70,7 @@ jobs:
             --data-urlencode cpanel_jsonapi_module=Fileman --data-urlencode cpanel_jsonapi_func=mkdir --data-urlencode "path=$SITE" --data-urlencode name=data >/dev/null || true
           # the host sometimes answers with a bot-check page instead of JSON: retry for up to ~15 minutes
           for try in 1 2 3 4 5 6 7 8; do
-            if curl -sS -H "$AUTH" "$BASE/execute/Fileman/upload_files" -F "dir=$SITE/data" -F overwrite=1 -F "file-1=@momentum-live.json" -F "file-2=@report-card.json" \
+            if curl -sS -H "$AUTH" "$BASE/execute/Fileman/upload_files" -F "dir=$SITE/data" -F overwrite=1 -F "file-1=@momentum-live.json" -F "file-2=@report-card.json" -F "file-3=@alerts-today.json" \
                 | python3 -c 'import json,sys
           raw=sys.stdin.read()
           try: j=json.loads(raw)
@@ -79,3 +79,14 @@ jobs:
             echo "upload failed (try $try)"; sleep $((try * 30))
           done
           exit 1
+      - name: Send the evening alerts
+        if: env.CP_TOKEN != ''
+        run: |
+          NONCE=$(python3 -c "import json; print(json.load(open('alerts-today.json'))['nonce'])")
+          for try in 1 2 3 4 5 6; do
+            R=$(curl -sS -m 120 -A "Mozilla/5.0 (MarketMind evening job)" "https://marketmind.kuhu.org.in/api/signals.php?action=notify&nonce=$NONCE" || true)
+            echo "$R" | head -c 300; echo
+            if echo "$R" | python3 -c 'import json,sys; j=json.load(sys.stdin); sys.exit(0 if ("users" in j or "skipped" in j) else 1)' 2>/dev/null; then exit 0; fi
+            sleep $((try * 30))
+          done
+          echo "The site did not answer; alerts will go out when someone opens the app."

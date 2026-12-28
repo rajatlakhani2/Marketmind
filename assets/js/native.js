@@ -245,7 +245,7 @@
 
   // ---------- push notifications (Android app) ----------
   const PKEY = 'marketmind_push';
-  const DEF = { ideas: true, alerts: true, events: true };
+  const DEF = { ideas: true, alerts: true, events: true, signals: true };
   const prefs = () => { try { return { ...DEF, ...(JSON.parse(localStorage.getItem(PKEY)) || {}) }; } catch { return { ...DEF }; } };
   const pushOK = () => !!(P.PushNotifications && (!Cap.isPluginAvailable || Cap.isPluginAvailable('PushNotifications')));
   async function api(action, body) {
@@ -270,7 +270,8 @@
   }
   function openFrom(d) {
     const go = () => {
-      if (d.symbol && root.UX && UX.drawer) UX.drawer(d.symbol);
+      if (d.page === 'alerts' && root.UX && UX.openAlerts) UX.openAlerts();
+      else if (d.symbol && root.UX && UX.drawer) UX.drawer(d.symbol);
       else if (d.page && root.Nav) Nav.go(d.page);
     };
     if (root.app && app.currentPage) go(); else setTimeout(go, 1500);
@@ -281,7 +282,7 @@
     let p = await P.PushNotifications.checkPermissions();
     if (p.receive !== 'granted') p = await P.PushNotifications.requestPermissions();
     if (p.receive !== 'granted') { toast('Notifications are blocked. Allow them in Android Settings → Apps → MarketMind.', 'warning'); return false; }
-    try { await P.PushNotifications.createChannel({ id: 'market', name: 'Market alerts', description: 'Trade ideas, price alerts, results and dividends', importance: 4, vibration: true }); } catch { /* Android < 8 */ }
+    try { await P.PushNotifications.createChannel({ id: 'market', name: 'Market alerts', description: 'Trade ideas, price alerts, evening alerts, results and dividends', importance: 4, vibration: true }); } catch { /* Android < 8 */ }
     await P.PushNotifications.register();
     return true;
   }
@@ -299,6 +300,7 @@
       <label class="nt-row"><div><b>Notifications on this phone</b><span>${on ? 'On' : 'Off'}${status && status.devices > 1 ? ` · ${status.devices} phones` : ''}</span></div><span class="nt-sw"><input type="checkbox" data-master ${on ? 'checked' : ''} ${inApp && pushOK() ? '' : 'disabled'}><i></i></span></label>
       ${row('ideas', 'Trade ideas', "This morning's swing buys from the scan, before the market opens")}
       ${row('alerts', 'Price alerts', 'The moment an alert you set is hit')}
+      ${row('signals', 'Evening alerts', 'After the close: Golden Cross and Buy calls on your watchlist, warnings on shares you hold, momentum portfolio swaps')}
       ${row('events', 'Results and dividends', 'Watchlist stocks with results, ex-dividend, bonus or split today or tomorrow')}
       <div class="modal-actions"><button class="btn-secondary" data-test ${on ? '' : 'disabled'}>Send a test</button><button class="btn-primary" data-x>Done</button></div></div>`;
     ov.classList.remove('hidden');

@@ -2,7 +2,7 @@
 // MarketMind AI — phones that get push notifications.
 // GET  ?action=status                       -> { devices, server, prefs }
 // POST ?action=register   { token, prefs, platform }
-// POST ?action=prefs      { prefs: { ideas, alerts, events } }   (all of your phones)
+// POST ?action=prefs      { prefs: { ideas, alerts, events, signals } }   (all of your phones)
 // POST ?action=unregister { token }
 // POST ?action=test                         -> { sent, note }
 // POST ?action=morning                      (admin) send today's morning round now

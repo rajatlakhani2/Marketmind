@@ -8,12 +8,16 @@
 // be compared with the 10-year test. Also kept per trade: share size and whether a Stock 360 warning was on that day
 // (heavy-volume gap-down, or sell zone + rejection candle on a mid/small share), to check those warnings live.
 // No orders, ever. Delivery % and promoter buying (used by the app when NSE answers) are not available here.
-// Usage: node report_card.mjs <store dir with panel.json.gz> <state.json> <out json>
+// Also writes the evening alerts file (4th argument): today's Golden Cross and other counted signals, the app's Buy
+// calls and today's warnings for every share checked, plus the momentum paper portfolio's swaps when it rebalanced
+// today (5th argument: momentum-live.json). The site matches it with each user's watchlist and holdings.
+// Usage: node report_card.mjs <store dir with panel.json.gz> <state.json> <out json> [alerts json] [momentum json]
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { loadApp } from '../full/appctx.mjs';
 
-const [storeDir, stateFile, outFile] = process.argv.slice(2);
+const [storeDir, stateFile, outFile, alertsFile, momentumFile] = process.argv.slice(2);
+const EV = { signals: {}, buy: [], warn: {} };   // today's events for the alerts file
 const P = JSON.parse(gunzipSync(readFileSync(storeDir + '/panel.json.gz')));
 const days = P.days, N = days.length;
 const app = loadApp();
@@ -70,9 +74,9 @@ function track(p, bars, from) {   // from = index in bars of the first day after
 }
 
 // ---------- warnings the app shows in Stock 360 ----------
-function warnings(bars, cs, val20cr) {
+function warnings(bars, cs, val20cr, todayOnly) {
   const w = [];
-  for (let k = bars.length - 1; k >= Math.max(51, bars.length - 10); k--) {
+  for (let k = bars.length - 1; k >= Math.max(51, bars.length - (todayOnly ? 1 : 10)); k--) {
     const x = bars[k], pc = bars[k - 1].close; if (!(pc >= 20)) continue;
     const gap = x.open / pc - 1; if (gap > -0.04 || gap < -0.35) continue;
     let sum = 0; for (let j = k - 50; j < k; j++) sum += bars[j].close * bars[j].volume;
@@ -112,6 +116,12 @@ for (const T of isNewDay ? scanDays : []) {
       const cs = Consensus.run({ md, ks, strategies: STRATS, check, market: niftyUp == null ? undefined : niftyUp });
       if (T === N - 1) scanned++;
       const plans = MindGuru.projections(cs, md, ks, day).filter(p => p.side === 'long' && (COUNTED.includes(p.strategyId) || p.strategyId === '__verdict'));
+      if (T === N - 1) {   // evening alerts: what happened today on this share
+        const sig = plans.filter(p => p.strategyId !== '__verdict').map(p => p.strategyId);
+        if (sig.length) EV.signals[sym] = sig;
+        if (plans.some(p => p.strategyId === '__verdict') && cs.conclusion.verdict === 'Buy') EV.buy.push(sym);
+        const wt = warnings(bars, cs, val20 / 1e7, true); if (wt.length) EV.warn[sym] = wt;
+      }
       if (!plans.length) continue;
       const cr = val20 / 1e7, size = cr >= 50 ? 'L' : cr >= 5 ? 'M' : 'S', warn = warnings(bars, cs, cr);
       for (const p of plans) {
@@ -159,6 +169,16 @@ const out = {
   monthly: (() => { const m = {}; for (const x of S.sig.filter(x => x.st === 'closed' && x.s !== '__dip')) { const w = x.exitDate.slice(0, 7); (m[w] ||= []).push(x.r); } return Object.entries(m).sort().map(([k, r]) => [k, r.length, +(r.reduce((a, b) => a + b, 0) / r.length).toFixed(3)]); })(),
 };
 if (isNewDay) S.scanned = scanned;
+if (alertsFile) {
+  let momentum = null;
+  try {
+    const m = JSON.parse(readFileSync(momentumFile, 'utf8')), r = (m.rebalances || [])[0];
+    if (r && r.tradedOn === today) momentum = { date: today, portfolios: m.portfolios.map(p => ({ id: p.id, name: p.name, in: p.trades.filter(t => t.d === today && t.side === 'BUY').map(t => t.sym), out: p.trades.filter(t => t.d === today && t.side === 'SELL').map(t => t.sym) })) };
+  } catch (e) { /* no momentum file */ }
+  const nonce = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
+  writeFileSync(alertsFile, JSON.stringify({ asOf: today, made: new Date().toISOString(), nonce, fresh: isNewDay, names: NAMES, ...EV, momentum }));
+  console.log('alerts file', Object.keys(EV.signals).length, 'shares with signals,', EV.buy.length, 'Buy calls,', Object.keys(EV.warn).length, 'warnings, momentum', momentum ? 'rebalanced' : 'no change');
+}
 writeFileSync(stateFile, JSON.stringify(S));
 writeFileSync(outFile, JSON.stringify(out));
 console.log('signals', S.sig.length, 'all', JSON.stringify(out.all), 'buy', JSON.stringify(out.byStrategy.__buy));

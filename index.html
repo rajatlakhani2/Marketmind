@@ -46,14 +46,14 @@
   <script src="js/backtest.js?v=31"></script>
   <script src="js/nav.js?v=38"></script>
   <script src="js/overview.js?v=2"></script>
-  <script src="js/ux.js?v=6"></script>
-  <script src="js/native.js?v=1"></script>
+  <script src="js/ux.js?v=7"></script>
+  <script src="js/native.js?v=2"></script>
   <script src="js/insights.js?v=3"></script>
   <script src="js/journal.js?v=4"></script>
   <script src="js/plan.js?v=4"></script>
   <script src="js/hub.js?v=4"></script>
   <script src="js/kundli.js?v=17"></script>
-  <script src="js/cockpit.js?v=9"></script>
+  <script src="js/cockpit.js?v=10"></script>
   <script src="js/home.js?v=35"></script>
   <style>
 /* ===== RESET & BASE ===== */
@@ -1525,6 +1525,9 @@ body { -webkit-font-smoothing: antialiased; }
 .ex-v { display: inline-block; font-size: .78rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
 .ex-v.good { background: var(--green); color: #fff; } .ex-v.weak { background: color-mix(in srgb, var(--yellow) 22%, var(--bg-card)); color: var(--text-primary); } .ex-v.bad { background: color-mix(in srgb, var(--red) 14%, var(--bg-card)); color: var(--red); }
 .ex-card footer { margin-top: auto; }
+.ev-box { border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; background: var(--bg-hover); }
+.ev-box h4 { margin: 0 0 4px; } .ev-day { margin-top: 10px; } .ev-day ul { margin: 4px 0 0; padding-left: 4px; list-style: none; } .ev-day li { margin: 4px 0; font-size: .9rem; line-height: 1.45; }
+.ev-day li.ev-warn { color: var(--red); } .ev-mail { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: .9rem; }
 .rc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 8px; }
 .rc-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-hover); }
 .rc-tile span { font-size: .8rem; color: var(--text-secondary); } .rc-tile b { font-size: 1.35rem; } .rc-tile small { font-size: .8rem; color: var(--text-secondary); }

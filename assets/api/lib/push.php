@@ -6,12 +6,13 @@
 // Without that file nothing is sent and the app says so.
 //
 // Kinds a phone can switch on or off: ideas (morning swing buys), alerts (price alerts), events (results and
-// corporate actions for watchlist stocks).
+// corporate actions for watchlist stocks), signals (evening alerts: Golden Cross, Buy calls and warnings on your
+// watchlist and holdings, momentum swaps — lib/signals.php).
 
 declare(strict_types=1);
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) { http_response_code(404); exit; }
 
-const MM_PUSH_KINDS = ['ideas', 'alerts', 'events'];
+const MM_PUSH_KINDS = ['ideas', 'alerts', 'events', 'signals'];
 
 function mm_push_account(): ?array {
     static $acc = false;

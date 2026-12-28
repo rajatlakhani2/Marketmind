@@ -188,6 +188,13 @@
     const syms = new Set();
     const rows = await Promise.all(accts.map(async a => { try { const h = await j(a.url); h._label = a.label; [...(h.holdings || []), ...(h.demat || [])].forEach(r => r.stock_code && syms.add((h.symbols || {})[String(r.stock_code).toUpperCase()] || String(r.stock_code).toUpperCase())); return { ...a, ...sumHoldings(h) }; } catch (e) { return { ...a, err: e.message }; } }));
     resultsDue([...syms]);
+    // keep the names of the shares held (not quantities or values), so the evening alerts can warn about them
+    try {
+      const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10), list = [...syms].filter(Boolean).sort().slice(0, 400), key = list.join(',');
+      if (list.length && root.Account && localStorage.getItem('mm-held-sent') !== day + '|' + key) {
+        Account.request('api/auth.php?action=save_setting', { key: 'held_symbols', value: { d: day, syms: list } }).then(() => { try { localStorage.setItem('mm-held-sent', day + '|' + key); } catch { /* ok */ } }).catch(() => {});
+      }
+    } catch { /* storage unavailable */ }
     if (root.Plan) Plan.render({ holdings: [...HOLD.values()], connected: true, live: !!(b.main && b.main.connectedToday) });
     cash(document.querySelector('#home-cash .home-card-body'), accts, ctx);
     xray(document.querySelector('#home-xray .home-card-body'));

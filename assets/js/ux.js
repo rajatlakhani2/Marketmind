@@ -174,17 +174,44 @@
     } catch { /* quiet */ }
   }
   setInterval(pollAlerts, 60000); setTimeout(pollAlerts, 8000);
+  // ---------- evening alerts (api/signals.php): Golden Cross, Buy calls, warnings, momentum swaps ----------
+  const EV_ICON = { warn: '⚠️', golden: '📈', buy: '🟢', signal: '•', momentum: '🔄' };
+  function eveningHtml(e) {
+    if (!e) return '';
+    const days = (e.days || []).slice(0, 7);
+    const held = e.held && e.held.n ? `Uses your watchlist and the ${e.held.n} shares you held when your broker holdings last loaded (${new Date(e.held.d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}).` : 'Uses your watchlist. Connect your broker once (Home) so it also knows the shares you hold.';
+    return `<div class="ev-box"><h4>Evening alerts <small class="text-muted">after the close, weekdays about 8 pm</small></h4>
+      <p class="text-muted small">${held} Golden Cross and Buy calls on your shares, warnings on shares you hold (gap-down, sell zone), and the momentum paper portfolio's swaps.</p>
+      ${days.length ? days.map(d => `<div class="ev-day"><b>${new Date(d.d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</b>${d.seen ? '' : ' <span class="user-badge you">New</span>'}
+        <ul>${d.items.map(x => `<li class="ev-${x.k}">${EV_ICON[x.k] || '•'} ${x.sym ? `<a href="#" data-evsym="${esc(x.sym)}"><b>${esc(x.sym)}</b></a>: ` : ''}${esc(x.t)}</li>`).join('')}</ul></div>`).join('')
+        : '<p class="home-empty">Nothing yet: alerts appear here on days something happens on your shares.</p>'}
+      ${e.emailable ? `<label class="ev-mail"><input type="checkbox" data-evmail ${e.email ? 'checked' : ''}> Also email me these</label>` : ''}</div>`;
+  }
+  async function eveningCheck() {
+    if (!(root.Account && Account.user)) return;
+    try {
+      const e = await j('api/signals.php?action=mine'), d = (e.days || [])[0];
+      if (d && !d.seen && d.items.length) toast(`🔔 ${d.items.length} evening alert${d.items.length > 1 ? 's' : ''}: ${d.items.slice(0, 2).map(x => x.sym || 'momentum').join(', ')}${d.items.length > 2 ? '…' : ''} (bell → Alerts)`, d.items.some(x => x.k === 'warn') ? 'warning' : 'info');
+    } catch { /* quiet */ }
+  }
+  setTimeout(eveningCheck, 9000);
   async function openAlerts() {
     const ov = document.getElementById('modal-overlay');
     const draw = async () => {
       let d = { alerts: [], kinds: {} }; try { d = await j('api/alerts.php?action=list'); } catch (e) { toast(e.message, 'error'); }
+      let e = null; try { e = await j('api/signals.php?action=mine'); } catch { /* older server */ }
       ov.innerHTML = `<div class="modal modal-wide"><button class="modal-close" data-x>&times;</button><h3>Alerts</h3>
+        ${eveningHtml(e)}
+        <h4>Price alerts</h4>
         <p class="auth-text">Set alerts from any stock's panel (tap a stock symbol). They are checked every minute while MarketMind is open in market hours, and every 5 minutes on the server if the admin added the cron job.</p>
         ${d.alerts.length ? `<ul class="users-list">${d.alerts.map(a => `<li class="user-row${a.active == 1 ? '' : ' off'}"><div class="user-main"><b>${esc(a.symbol)}</b> <span class="text-muted">${esc(d.kinds[a.kind] || a.kind)} ${a.value != null ? esc(+a.value) : ''}</span>
           ${a.active == 1 ? '<span class="user-badge you">Active</span>' : `<div class="text-muted user-meta">Fired: ${esc(a.message)}</div>`}</div><div class="user-actions"><button class="btn-danger btn-small" data-del="${a.id}">Delete</button></div></li>`).join('')}</ul>` : '<p class="home-empty">No alerts yet.</p>'}
         <button class="btn-primary" data-x>Close</button></div>`;
       ov.querySelectorAll('[data-x]').forEach(b => (b.onclick = () => { ov.classList.add('hidden'); ov.innerHTML = ''; }));
       ov.querySelectorAll('[data-del]').forEach(b => (b.onclick = async () => { await j('api/alerts.php?action=delete', { id: +b.dataset.del }); draw(); }));
+      ov.querySelectorAll('[data-evsym]').forEach(a => (a.onclick = ev => { ev.preventDefault(); ov.classList.add('hidden'); ov.innerHTML = ''; drawer(a.dataset.evsym); }));
+      const mail = ov.querySelector('[data-evmail]'); if (mail) mail.onchange = () => j('api/signals.php?action=email', { on: mail.checked }).then(() => toast(mail.checked ? 'Evening alert emails on' : 'Evening alert emails off', 'success')).catch(err => toast(err.message, 'error'));
+      if (e && (e.days || []).some(x => !x.seen)) j('api/signals.php?action=seen', {}).catch(() => {});
     };
     ov.classList.remove('hidden'); await draw();
   }
