@@ -1,0 +1,105 @@
+name: More strategy tests
+
+# Results-surprise drift + pair trading (research/full/more.mjs, on the Full-market back-test's prices),
+# sector rotation (sector.mjs) and NIFTY option selling (options.mjs, on NSE's daily F&O files).
+# Each job adds its results to the research-full branch.
+
+'on':
+  workflow_dispatch:
+    inputs:
+      prices_run:
+        description: Run id of the Full-market back-test whose prices to use
+        required: true
+        default: '47256156546'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  shares:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: data-*
+        path: prices
+        merge-multiple: true
+        run-id: ${{ github.event.inputs.prices_run }}
+        github-token: ${{ github.token }}
+    - name: NIFTY 50 closes
+      run: |
+        node -e "
+        fetch('https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?range=11y&interval=1d',{headers:{'User-Agent':'Mozilla/5.0'}}).then(r=>r.json()).then(j=>{
+          const r=j.chart.result[0],c=r.indicators.quote[0].close;
+          const o=r.timestamp.map((t,i)=>[new Date(t*1000+19800e3).toISOString().slice(0,10),c[i]]).filter(x=>x[1]);
+          require('fs').writeFileSync('nifty.json',JSON.stringify(o)); console.log('nifty days',o.length);})"
+    - name: Test
+      env:
+        NODE_OPTIONS: --max-old-space-size=12000
+      run: node research/full/more.mjs prices nifty.json . 2>&1 | tee more.log
+    - name: Save
+      run: |
+        git clone -q --depth 1 -b research-full "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rf
+        cd rf && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+        cp ../*.json ../*.log . 2>/dev/null; rm -f nifty.json; git add -A
+        git commit -qm "${{ github.job }} test $(date -u +%F)" || exit 0
+        for t in 1 2 3 4 5; do git pull -q --rebase origin research-full && git push -q origin research-full && exit 0; sleep $((t*5)); done; exit 1
+  sectors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - name: Test
+      run: node research/full/sector.mjs . 2>&1 | tee sector.log
+    - name: Save
+      run: |
+        git clone -q --depth 1 -b research-full "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rf
+        cd rf && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+        cp ../*.json ../*.log . 2>/dev/null; rm -f nifty.json; git add -A
+        git commit -qm "${{ github.job }} test $(date -u +%F)" || exit 0
+        for t in 1 2 3 4 5; do git pull -q --rebase origin research-full && git push -q origin research-full && exit 0; sleep $((t*5)); done; exit 1
+  options:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - name: NIFTY 50 closes
+      run: |
+        node -e "
+        fetch('https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?range=11y&interval=1d',{headers:{'User-Agent':'Mozilla/5.0'}}).then(r=>r.json()).then(j=>{
+          const r=j.chart.result[0],c=r.indicators.quote[0].close;
+          const o=r.timestamp.map((t,i)=>[new Date(t*1000+19800e3).toISOString().slice(0,10),c[i]]).filter(x=>x[1]);
+          require('fs').writeFileSync('nifty.json',JSON.stringify(o)); console.log('nifty days',o.length);})"
+    - name: Option price cache
+      uses: actions/cache/restore@v4
+      with:
+        path: optcache/nifty-options.json.gz
+        key: nifty-opts-${{ github.run_id }}
+        restore-keys: nifty-opts-
+    - name: Test
+      env:
+        NODE_OPTIONS: --max-old-space-size=8000
+      run: node research/full/options.mjs nifty.json optcache . 2>&1 | tee options.log
+    - name: Save option price cache
+      if: always()
+      uses: actions/cache/save@v4
+      with:
+        path: optcache/nifty-options.json.gz
+        key: nifty-opts-${{ github.run_id }}
+    - name: Save
+      run: |
+        git clone -q --depth 1 -b research-full "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rf
+        cd rf && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+        cp ../*.json ../*.log . 2>/dev/null; rm -f nifty.json; git add -A
+        git commit -qm "${{ github.job }} test $(date -u +%F)" || exit 0
+        for t in 1 2 3 4 5; do git pull -q --rebase origin research-full && git push -q origin research-full && exit 0; sleep $((t*5)); done; exit 1
