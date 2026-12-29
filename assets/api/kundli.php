@@ -48,7 +48,10 @@ function kd_num($v): ?float { return is_numeric($v) ? (float) $v : (is_string($v
 
 function kd_fundamentals(string $sym): array {
     $notes = [];
-    $types = ['quarterlyTotalRevenue', 'quarterlyNetIncome', 'quarterlyDilutedEPS', 'quarterlyBasicEPS', 'annualTotalDebt', 'annualStockholdersEquity', 'annualNetIncome', 'quarterlyTotalDebt', 'quarterlyStockholdersEquity'];
+    $types = ['quarterlyTotalRevenue', 'quarterlyNetIncome', 'quarterlyDilutedEPS', 'quarterlyBasicEPS', 'annualTotalDebt', 'annualStockholdersEquity', 'annualNetIncome', 'quarterlyTotalDebt', 'quarterlyStockholdersEquity',
+        // for the accounting check (kd_quality)
+        'annualTotalRevenue', 'annualGrossProfit', 'annualCostOfRevenue', 'annualOperatingCashFlow', 'annualAccountsReceivable', 'annualCurrentAssets', 'annualCurrentLiabilities', 'annualTotalAssets',
+        'annualNetPPE', 'annualReconciledDepreciation', 'annualSellingGeneralAndAdministration', 'annualLongTermDebt', 'annualRetainedEarnings', 'annualEBIT', 'annualTotalLiabilitiesNetMinorityInterest'];
     $now = time();
     [$st, $b] = kd_get('https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/' . rawurlencode($sym . '.NS') . '?type=' . implode(',', $types) . '&period1=' . ($now - 6 * 365 * 86400) . '&period2=' . $now, ['Accept: application/json']);
     $by = [];
@@ -94,8 +97,58 @@ function kd_fundamentals(string $sym): array {
     $row = is_array($pl) ? (($pl['data'] ?? [])[0] ?? null) : null;
     $out['pledge'] = is_array($row) ? ['pct' => kd_num($row['percSharesPledged'] ?? $row['per3'] ?? $row['pledgedPercentage'] ?? null), 'date' => (string) ($row['shp'] ?? $row['date'] ?? ''), 'keys' => array_keys($row)]
         : (is_array($pl) ? ['pct' => 0.0, 'date' => '', 'none' => true] : null);
+    $out['quality'] = kd_quality($by);
     $out['notes'] = $notes;
     return $out;
+}
+
+// Accounting check from the two latest annual reports (Yahoo). The four red flags that, in the 2-year test on 2,500
+// NSE companies (research/full/quality.mjs, Dec 2026), went with about twice the chance of a 40%+ fall over the next
+// 12 months, in both years: profit not turning into cash, Beneish M-score, Altman Z'' distress, debt up while cash
+// flow is negative. (Receivables and inventory growth were tested too and did not help, so they are left out.)
+function kd_quality(array $by): ?array {
+    $yr = [];
+    foreach ($by as $t => $vals) { if (strpos($t, 'annual') !== 0) continue; foreach ($vals as $d => $v) $yr[$d][substr($t, 6)] = $v; }
+    $ds = array_keys($yr); sort($ds);
+    if (count($ds) < 2) return null;
+    [$d0, $d1] = array_slice($ds, -2); $a = $yr[$d1]; $b = $yr[$d0];
+    if ((int) substr($d1, 0, 4) - (int) substr($d0, 0, 4) !== 1) return null;
+    $g = fn($x, $k) => isset($x[$k]) && is_finite((float) $x[$k]) ? (float) $x[$k] : null;
+    $rev = fn($x) => $g($x, 'TotalRevenue') ?? (($g($x, 'GrossProfit') !== null && $g($x, 'CostOfRevenue') !== null) ? $g($x, 'GrossProfit') + $g($x, 'CostOfRevenue') : null);
+    $S = $rev($a); $S0 = $rev($b); $TA = $g($a, 'TotalAssets'); $TA0 = $g($b, 'TotalAssets'); $CA = $g($a, 'CurrentAssets'); $CL = $g($a, 'CurrentLiabilities');
+    if (!($S > 0 && $S0 > 0 && $TA > 0 && $TA0 > 0) || $CA === null || $CL === null) return null;   // banks, NBFCs, insurers: not applicable
+    $NI = $g($a, 'NetIncome'); $NI0 = $g($b, 'NetIncome'); $CF = $g($a, 'OperatingCashFlow'); $CF0 = $g($b, 'OperatingCashFlow');
+    $cr = fn($v) => $v === null ? '—' : ($v < 0 ? '−' : '') . '₹' . number_format(abs($v) / 1e7, 0, '.', ',') . ' cr';
+    $flags = [];
+    if ($NI !== null && $NI0 !== null && $CF !== null && $CF0 !== null && $NI + $NI0 > 0) {
+        $r = ($CF + $CF0) / ($NI + $NI0);
+        $flags[] = ['k' => 'cash', 'on' => $r < 0.5, 'name' => 'Profit turning into cash', 'say' => sprintf('Operating cash flow was %d%% of net profit over two years (%s against %s)', round($r * 100), $cr($CF + $CF0), $cr($NI + $NI0)), 'rule' => 'red flag below 50%'];
+    }
+    $AR = $g($a, 'AccountsReceivable'); $AR0 = $g($b, 'AccountsReceivable'); $CA0 = $g($b, 'CurrentAssets'); $CL0 = $g($b, 'CurrentLiabilities');
+    $GP = $g($a, 'GrossProfit') ?? ($g($a, 'CostOfRevenue') !== null ? $S - $g($a, 'CostOfRevenue') : null); $GP0 = $g($b, 'GrossProfit') ?? ($g($b, 'CostOfRevenue') !== null ? $S0 - $g($b, 'CostOfRevenue') : null);
+    $PPE = $g($a, 'NetPPE'); $PPE0 = $g($b, 'NetPPE'); $DEP = $g($a, 'ReconciledDepreciation'); $DEP0 = $g($b, 'ReconciledDepreciation');
+    $SGA = $g($a, 'SellingGeneralAndAdministration'); $SGA0 = $g($b, 'SellingGeneralAndAdministration'); $LTD = $g($a, 'LongTermDebt') ?? 0.0; $LTD0 = $g($b, 'LongTermDebt') ?? 0.0;
+    $M = null;
+    if ($AR > 0 && $AR0 > 0 && $GP !== null && $GP0 > 0 && $GP != 0 && $PPE > 0 && $PPE0 > 0 && $DEP > 0 && $DEP0 > 0 && $NI !== null && $CF !== null && $CA0 !== null && $CL0 !== null) {
+        $den = 1 - ($CA0 + $PPE0) / $TA0; $lv0 = ($CL0 + $LTD0) / $TA0;
+        if ($den != 0 && $lv0 != 0) {
+            $M = -4.84 + 0.92 * (($AR / $S) / ($AR0 / $S0)) + 0.528 * (($GP0 / $S0) / ($GP / $S)) + 0.404 * ((1 - ($CA + $PPE) / $TA) / $den) + 0.892 * ($S / $S0)
+               + 0.115 * (($DEP0 / ($DEP0 + $PPE0)) / ($DEP / ($DEP + $PPE))) - 0.172 * ($SGA > 0 && $SGA0 > 0 ? ($SGA / $S) / ($SGA0 / $S0) : 1) + 4.679 * (($NI - $CF) / $TA) - 0.327 * ((($CL + $LTD) / $TA) / $lv0);
+            if (is_finite($M)) $flags[] = ['k' => 'mscore', 'on' => $M > -1.78, 'name' => 'Earnings-manipulation score (Beneish M)', 'say' => sprintf('M-score %.2f', $M), 'rule' => 'red flag above −1.78'];
+        }
+    }
+    $RE = $g($a, 'RetainedEarnings'); $EBIT = $g($a, 'EBIT'); $EQ = $g($a, 'StockholdersEquity'); $TL = $g($a, 'TotalLiabilitiesNetMinorityInterest');
+    if ($RE !== null && $EBIT !== null && $EQ !== null && $TL > 0) {
+        $Z = 6.56 * ($CA - $CL) / $TA + 3.26 * $RE / $TA + 6.72 * $EBIT / $TA + 1.05 * $EQ / $TL;
+        $flags[] = ['k' => 'zscore', 'on' => $Z < 1.1, 'name' => 'Financial-distress score (Altman Z, emerging markets)', 'say' => sprintf('Z-score %.2f', $Z), 'rule' => 'red flag below 1.1, the distress zone'];
+    }
+    $D = $g($a, 'TotalDebt'); $D0 = $g($b, 'TotalDebt');
+    if ($D !== null && $D0 !== null && $CF !== null) {
+        $on = $D0 > 0 ? ($D / $D0 - 1 > 0.25 && $CF < 0) : ($D > 0.1 * $TA && $CF < 0);
+        $flags[] = ['k' => 'debtcash', 'on' => $on, 'name' => 'Debt and cash flow', 'say' => sprintf('Debt %s (was %s); operating cash flow %s', $cr($D), $cr($D0), $cr($CF)), 'rule' => 'red flag when debt rose 25%+ while cash flow was negative'];
+    }
+    if (!$flags) return null;
+    return ['fy' => 'FY' . substr($d1, 2, 2), 'date' => $d1, 'flags' => $flags, 'n' => count(array_filter($flags, fn($f) => $f['on'])), 'of' => count($flags)];
 }
 
 // Delivery % from NSE's daily "full bhavcopy" file (latest available trading day, cached for the day)
@@ -132,7 +185,7 @@ try {
     if (in_array($action, ['fundamentals', 'delivery', 'flow'], true) && !preg_match('/^[A-Z0-9&\-]{1,20}$/', $sym)) mm_json(400, ['error' => 'Invalid symbol']);
 
     if ($action === 'fundamentals') {
-        if (!($d = kd_cache_get("fund|$sym", 6 * 3600))) { $d = kd_fundamentals($sym) + ['at' => time()]; kd_cache_put("fund|$sym", $d); }
+        if (!($d = kd_cache_get("fund2|$sym", 6 * 3600))) { $d = kd_fundamentals($sym) + ['at' => time()]; kd_cache_put("fund2|$sym", $d); }
         mm_json(200, $d);
     }
     if ($action === 'delivery') {

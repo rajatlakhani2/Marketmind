@@ -246,6 +246,8 @@
   //              200-day average; 50-day below 200-day (no Golden Cross trend); below the stop but still above the 200-day
   // Keep       : above the 200-day with the 50-day above it (the Golden Cross trend, the best tested strategy)
   // Extra note : rank in the Momentum top 30 ranking (data/momentum-live.json), when it is in the top 60.
+  // Accounting : red flags from the latest annual report (api/kundli.php): 2+ flags turn Keep into Watch (crash risk
+  //              about doubled in the test; average returns were not clearly lower, so never Exit on this alone).
   let MOM = null;
   async function momentumRanks() {
     if (MOM) return MOM;
@@ -281,6 +283,11 @@
       if (below200) why.push('below its 200-day average: the long-term trend is down');
       else if (crossDown) why.push('50-day average below the 200-day: no long-term uptrend yet');
     } else { k = 'keep'; why.push('above its 200-day average with the 50-day above it: the long-term uptrend (Golden Cross trend) is intact'); }
+    const qa = x.qa;
+    if (qa && qa.n) {
+      if (qa.n >= 2 && k === 'keep') k = 'watch';
+      why.push(`${qa.n} accounting red flag${qa.n > 1 ? 's' : ''} in the ${qa.fy} annual report (${qa.flags.filter(f => f.on).map(f => f.name.split(' (')[0].toLowerCase()).join(', ')}): about 2× the crash risk in our test`);
+    }
     if (rank) why.push(`rank ${rank} in today's Momentum top 30 list`);
     else if (k === 'keep' && mom.size) why.push('not in the momentum top 60');
     return { k, why, s200, pctFrom200: s200 ? (p / s200 - 1) * 100 : null };
@@ -337,7 +344,8 @@
       try {
         const v = await verdict(x.symbol);
         const r = rowFrom(x.symbol, '', v);
-        const y = { ...x, r, v, ltp: r.price || x.ltp };
+        const fund = await getJSON(`api/kundli.php?action=fundamentals&symbol=${encodeURIComponent(x.symbol)}`).catch(() => null);
+        const y = { ...x, r, v, qa: fund && fund.quality, ltp: r.price || x.ltp };
         y.health = health(y, mom); delete y.v;
         out.push(y);
       } catch (e) { out.push({ ...x, r: null, err: e.message }); }

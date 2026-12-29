@@ -284,6 +284,9 @@
     if (m.de != null && m.de > 2) f.push(['amber', `High debt: debt is ${num(m.de, 1)}× equity (normal for banks and NBFCs)`]);
     if (m.promoter != null && fund.holding && fund.holding[1] && fund.holding[1].promoter != null && m.promoter < fund.holding[1].promoter - 1) f.push(['amber', `Promoters cut their holding from ${num(fund.holding[1].promoter, 1)}% to ${num(m.promoter, 1)}%`]);
     if (m.profitGrowth != null && m.profitGrowth < -20) f.push(['amber', `Profit fell ${num(-m.profitGrowth, 0)}% year on year in the latest quarter`]);
+    // accounting red flags (latest annual report): ~2× the chance of a 40%+ fall within a year in the test
+    const qa = fund && fund.quality;
+    if (qa && qa.n) f.push([qa.n >= 2 ? 'red' : 'amber', `${qa.n} accounting red flag${qa.n > 1 ? 's' : ''} in the ${esc(qa.fy)} annual report (${qa.flags.filter(x => x.on).map(x => esc(x.name.split(' (')[0])).join(', ')}): such companies were about twice as likely to fall 40%+ within a year in our test`]);
     return f;
   }
 
@@ -373,6 +376,15 @@
     put('kd-flow', h);
   }
 
+  // Accounting check (api/kundli.php kd_quality): four red flags from the two latest annual reports
+  function qualityHtml(qa) {
+    if (!qa) return '<h4>Accounting check</h4><p class="muted small">Not available for this company (banks, NBFCs and insurers report differently, or Yahoo has too few annual figures).</p>';
+    const head = qa.n === 0 ? `<span class="tag tag-green">No red flags</span>` : `<span class="tag ${qa.n >= 2 ? 'tag-red' : 'tag-orange'}">${qa.n} of ${qa.of} red flag${qa.n > 1 ? 's' : ''}</span>`;
+    return `<h4>Accounting check <small class="muted">${esc(qa.fy)} annual report</small> ${head}</h4>
+      <ul class="kd-qa">${qa.flags.map(x => `<li class="${x.on ? 'on' : ''}">${x.on ? '⚠️' : '✓'} <b>${esc(x.name)}</b>: ${esc(x.say)} <span class="muted">(${esc(x.rule)})</span></li>`).join('')}</ul>
+      <p class="muted small">In our test on about 2,500 NSE companies (FY24 and FY25 reports), companies with these flags were about twice as likely to fall 40% or more over the next 12 months (3+ flags: 15% against 5% with none). Average returns were not clearly lower, so read this as crash risk, not a sell signal.</p>`;
+  }
+
   function drawFund(f) {
     if (!f || f.err) return put('kd-fund', `<p class="muted">Fundamentals not available${f && f.err ? ': ' + esc(f.err) : ''}.</p>`);
     // Scale both bars to the largest of revenue and profit, so a quarter with no revenue figure (banks, some PSUs on
@@ -385,6 +397,7 @@
     put('kd-fund', `<div class="money-total"><div><span>P/E</span><b>${f.pe != null ? num(f.pe, 1) : '—'}</b></div><div><span>ROE</span><b>${f.roe != null ? num(f.roe, 1) + '%' : '—'}</b></div><div><span>Debt ÷ equity</span><b>${f.de != null ? num(f.de, 2) : '—'}</b></div></div>
       ${q.length ? `<div class="kd-bars">${bars}</div><p class="muted small">${noRev ? '' : '<span class="kd-key"></span> revenue '}<span class="kd-key p"></span> profit · last ${q.length} quarters (consolidated)${noRev ? ' · revenue not reported for this company' : ''}</p>` : ''}
       <h4>Ownership</h4>${h.length ? `<table class="screener-table"><thead><tr><th>Quarter</th><th>Promoters</th><th>Public</th></tr></thead><tbody>${h.slice(0, 4).map(x => `<tr><td>${esc(x.date)}</td><td>${x.promoter != null ? num(x.promoter, 2) + '%' : '—'}</td><td>${x.public != null ? num(x.public, 2) + '%' : '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Shareholding not available.</p>'}
+      ${qualityHtml(f.quality)}
       <p class="muted small">Pledged by promoters: ${f.pledge ? (f.pledge.none ? 'none reported' : f.pledge.pct != null ? num(f.pledge.pct, 2) + '%' : 'reported (see NSE)') : 'not available'}. P/E uses the last four quarters' EPS; sources Yahoo Finance and NSE.</p>`);
   }
 
