@@ -99,6 +99,14 @@ function flags(a, b) {   // a = FY, b = FY-1
 }
 const KEYS = ['cash', 'recv', 'inv', 'mscore', 'zscore', 'debtcash'];
 
+// ---------- diagnostics ----------
+{ const ex = ['TCS', 'RELIANCE', 'TITAN', Object.keys(fin)[0]].find(k => fin[k] && Object.keys(fin[k]).length);
+  if (ex) { const F = fin[ex], ys = Object.keys(F).sort(); console.log('sample', ex, 'dates', ys.join(' '), 'fields of last', JSON.stringify(Object.keys(F[ys.at(-1)] || {})));
+    if (ys.length > 1) console.log('flags last two', JSON.stringify(flags(F[ys.at(-1)], F[ys.at(-2)]))); }
+  const cnt = {}; for (const F of Object.values(fin)) for (const [d, x] of Object.entries(F)) { cnt[d.slice(5, 7)] = (cnt[d.slice(5, 7)] || 0) + 1; }
+  console.log('statement months', JSON.stringify(cnt));
+  const p = px.get(ex); if (p) console.log('price dates', p.d[0], p.d.at(-1), p.d.length); }
+
 // ---------- returns ----------
 function at(p, d) { let k = p.d.findIndex(x => x >= d); return k < 0 ? -1 : k; }
 const obs = [];

@@ -239,6 +239,54 @@
     setTimeout(() => document.getElementById('btn-analyze')?.click(), 400);
   }
 
+  // ---------- Holding health (owner's request, 29 Dec 2026): keep / book profit / watch / exit, from the tested rules ----------
+  // Exit       : below the suggested stop AND below the 200-day average (trend broken)
+  // Book profit: sell zone + rejection candle on a mid/small share (held up in the 10-year test)
+  // Watch      : heavy-volume gap-down that closed weak in the last 10 days (trailed NIFTY ~2% in the test); below the
+  //              200-day average; 50-day below 200-day (no Golden Cross trend); below the stop but still above the 200-day
+  // Keep       : above the 200-day with the 50-day above it (the Golden Cross trend, the best tested strategy)
+  // Extra note : rank in the Momentum top 30 ranking (data/momentum-live.json), when it is in the top 60.
+  let MOM = null;
+  async function momentumRanks() {
+    if (MOM) return MOM;
+    try { const d = await (await fetch('data/momentum-live.json?t=' + Math.floor(Date.now() / 3600e3), { cache: 'no-store' })).json(); MOM = new Map((d.top || []).map(x => [x.sym, x.rank])); }
+    catch { MOM = new Map(); }
+    return MOM;
+  }
+  function health(x, mom) {
+    const v = x.v; if (!v || !x.r) return null;
+    const h = v.md.priceHistory || [], c = h.map(b => b.close), n = c.length, p = x.ltp || v.md.price;
+    const sma = k => n >= k ? c.slice(-k).reduce((a, b) => a + b, 0) / k : null;
+    const s50 = sma(50), s200 = sma(200), stop = x.r.stop ?? x.r.demandBelow;
+    let gap = null;
+    for (let i = n - 1; i >= Math.max(51, n - 10); i--) {
+      const b = h[i], pc = h[i - 1].close; if (!(pc >= 20 && b.open > 0)) continue;
+      const g = b.open / pc - 1; if (g > -0.04 || g < -0.35) continue;
+      let sum = 0; for (let j = i - 50; j < i; j++) sum += (h[j].close || 0) * (h[j].volume || 0);
+      const avg = sum / 50, rng = b.high - b.low;
+      if (avg >= 1e7 && b.close * (b.volume || 0) >= 3 * avg && rng > 0 && (b.close - b.low) / rng < 0.5) { gap = n - 1 - i; break; }
+    }
+    const val20 = n >= 20 ? h.slice(-20).reduce((a, b) => a + (b.close || 0) * (b.volume || 0), 0) / 20 / 1e7 : null;
+    const zr = (v.cs.results || []).find(r => r.id === 'lib_s_zone_candle_short');
+    const sellZone = !!(zr && zr.status === 'Active' && val20 != null && val20 < 50);
+    const below200 = s200 != null && p < s200, crossDown = s50 != null && s200 != null && s50 < s200, belowStop = stop != null && p < stop;
+    const why = [], rank = mom.get(x.symbol);
+    let k;
+    if (belowStop && below200) { k = 'exit'; why.push(`below its stop-loss (${rs(stop)}) and its 200-day average: the uptrend is broken`); }
+    else if (sellZone) { k = 'book'; why.push('at a sell zone with a rejection candle (on mid and small shares this was followed by falls in the test)'); }
+    else if (gap != null || below200 || crossDown || belowStop) {
+      k = 'watch';
+      if (gap != null) why.push(`heavy-volume gap-down ${gap === 0 ? 'today' : gap + ' days ago'} that closed weak (such shares trailed NIFTY by ~2% over 1–3 months)`);
+      if (belowStop) why.push(`below the suggested stop (${rs(stop)}) but still above its 200-day average`);
+      if (below200) why.push('below its 200-day average: the long-term trend is down');
+      else if (crossDown) why.push('50-day average below the 200-day: no long-term uptrend yet');
+    } else { k = 'keep'; why.push('above its 200-day average with the 50-day above it: the long-term uptrend (Golden Cross trend) is intact'); }
+    if (rank) why.push(`rank ${rank} in today's Momentum top 30 list`);
+    else if (k === 'keep' && mom.size) why.push('not in the momentum top 60');
+    return { k, why, s200, pctFrom200: s200 ? (p / s200 - 1) * 100 : null };
+  }
+  const HEALTH = { keep: ['Keep', 'tag-green'], book: ['Book some profit', 'tag-orange'], watch: ['Watch closely', 'tag-orange'], exit: ['Exit', 'tag-red'] };
+
   // ---------- My Holdings ----------
   const num = v => (v == null || v === '' || !isFinite(Number(v)) ? null : Number(v));
   const pick = (r, keys) => { for (const k of keys) if (num(r[k]) != null) return num(r[k]); return null; };
@@ -284,12 +332,14 @@
     const positions = (h.positions || []).filter(p => num(p.quantity) && num(p.quantity) !== 0);
 
     container.innerHTML = `<div class="live-bar"><span>${holdings.length} holdings · ${positions.length} open positions today. Working out each stock's verdict…</span></div><div id="hold-body"></div>`;
-    const out = [];
+    const out = [], mom = await momentumRanks();
     for (const x of holdings) {
       try {
         const v = await verdict(x.symbol);
         const r = rowFrom(x.symbol, '', v);
-        out.push({ ...x, r, ltp: r.price || x.ltp });
+        const y = { ...x, r, v, ltp: r.price || x.ltp };
+        y.health = health(y, mom); delete y.v;
+        out.push(y);
       } catch (e) { out.push({ ...x, r: null, err: e.message }); }
       drawHoldings(container, out, holdings.length, positions, h, sym);
     }
@@ -314,14 +364,20 @@
     };
     const body = container.querySelector('#hold-body');
     const bar = container.querySelector('.live-bar');
+    const hc = k => out.filter(x => x.health && x.health.k === k).length;
+    const healthBar = out.some(x => x.health) ? `<div class="hl-sum">${['exit', 'book', 'watch', 'keep'].map(k => `<span class="tag ${HEALTH[k][1]}">${HEALTH[k][0]}: ${hc(k)}</span>`).join(' ')}<span class="muted small">Health uses the tested rules: stop-loss and 200-day trend, sell-zone and gap-down warnings, and the momentum ranking.</span></div>` : '';
     if (bar) bar.innerHTML = `<span>${out.length < total ? `Checking ${out.length} of ${total} holdings…` : `${total} holdings`} · invested ${rs(invested, 0)} · now ${rs(value, 0)} · <b class="${value - invested >= 0 ? 'text-green' : 'text-red'}">${rs(value - invested, 0)} (${invested ? pct((value - invested) / invested * 100) : '—'})</b></span>`;
-    body.innerHTML = `
+    const ord = { exit: 0, book: 1, watch: 2, keep: 3 };
+    out.sort((a, b) => (ord[a.health && a.health.k] ?? 4) - (ord[b.health && b.health.k] ?? 4));
+    body.innerHTML = `${healthBar}
       ${out.length ? `<div class="fno-tablewrap"><table class="screener-table fno-table">
-        <thead><tr><th>Stock</th><th>Qty</th><th>Avg price</th><th>Price</th><th>P&amp;L</th><th>Verdict</th><th>Suggested stop</th><th>Watch</th><th></th></tr></thead>
+        <thead><tr><th>Stock</th><th>Health</th><th>Qty</th><th>Avg price</th><th>Price</th><th>P&amp;L</th><th>Verdict</th><th>Suggested stop</th><th>Watch</th><th></th></tr></thead>
         <tbody>${out.map(x => {
           const pl = x.avg && x.ltp ? (x.ltp - x.avg) * x.qty : null;
           const stop = x.r ? (x.r.stop ?? x.r.demandBelow) : null;
+          const hl = x.health;
           return `<tr><td><b>${esc(x.symbol)}</b>${x.code && x.code !== x.symbol ? `<br><span class="muted">ICICI ${esc(x.code)}</span>` : ''}</td>
+            <td class="hl-cell">${hl ? `<span class="tag ${HEALTH[hl.k][1]}">${HEALTH[hl.k][0]}</span><br><span class="muted small">${esc(hl.why.join('; '))}</span>` : '—'}</td>
             <td>${(x.qty || 0).toLocaleString('en-IN')}</td><td>${rs(x.avg)}</td><td>${rs(x.ltp)}</td>
             <td class="${pl > 0 ? 'text-green' : pl < 0 ? 'text-red' : ''}">${pl != null ? rs(pl, 0) + `<br>${pct((x.ltp - x.avg) / x.avg * 100)}` : '—'}</td>
             <td>${x.r ? esc(x.r.verdict) + `<br><span class="muted">${x.r.agree}/${x.r.of} agree</span>` : '—'}</td>
@@ -334,7 +390,7 @@
         <tbody>${positions.map(p => `<tr><td>${esc(sym(p.stock_code))}${p.strike_price && num(p.strike_price) ? ` ${esc(num(p.strike_price))} ${esc(String(p.right || '').toUpperCase().slice(0, 1) === 'P' ? 'PE' : 'CE')} ${esc(String(p.expiry_date || '').slice(0, 11))}` : ''}</td>
           <td>${esc(p.product_type || p.segment || '')}</td><td>${esc(num(p.quantity))}</td><td>${rs(pick(p, ['average_price', 'cost_price']))}</td><td>${rs(pick(p, ['ltp', 'current_market_price']))}</td></tr>`).join('')}</tbody></table></div>` : ''}
       ${h.notes && h.notes.length ? `<p class="citation">${esc(h.notes.join(' · '))}</p>` : ''}
-      <p class="citation">Read-only from ${h.account ? esc(h.account.label) : 'your ICICI account'}. Suggested stop = the verdict's stop-loss, or the bottom of the nearest demand zone below the price. Not a recommendation.</p>`;
+      <p class="citation">Read-only from ${h.account ? esc(h.account.label) : 'your ICICI account'}. Suggested stop = the verdict's stop-loss, or the bottom of the nearest demand zone below the price. Health is a check from the 10-year tests, not a recommendation: the decision is yours.</p>`;
     body.querySelectorAll('[data-analyze]').forEach(b => { b.onclick = () => openAnalyze(b.dataset.analyze); });
   }
 
