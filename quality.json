@@ -1,0 +1,71 @@
+{
+ "at": "2026-12-29T04:32:50.964Z",
+ "avgReturn": {},
+ "all": null,
+ "byFlag": {
+  "cash": {
+   "flagged": null,
+   "clean": null,
+   "years": {}
+  },
+  "recv": {
+   "flagged": null,
+   "clean": null,
+   "years": {}
+  },
+  "inv": {
+   "flagged": null,
+   "clean": null,
+   "years": {}
+  },
+  "mscore": {
+   "flagged": null,
+   "clean": null,
+   "years": {}
+  },
+  "zscore": {
+   "flagged": null,
+   "clean": null,
+   "years": {}
+  },
+  "debtcash": {
+   "flagged": null,
+   "clean": null,
+   "years": {}
+  }
+ },
+ "byCount": {
+  "0 flags": null,
+  "1 flag": null,
+  "2 flags": null,
+  "3+ flags": null
+ },
+ "byYear": {
+  "0 flags": {},
+  "1 flag": {},
+  "2 flags": {},
+  "3+ flags": {}
+ },
+ "bySize": {
+  "0 flags": {
+   "L": null,
+   "M": null,
+   "S": null
+  },
+  "1 flag": {
+   "L": null,
+   "M": null,
+   "S": null
+  },
+  "2 flags": {
+   "L": null,
+   "M": null,
+   "S": null
+  },
+  "3+ flags": {
+   "L": null,
+   "M": null,
+   "S": null
+  }
+ }
+}

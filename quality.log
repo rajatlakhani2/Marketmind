@@ -1,0 +1,23 @@
+NSE shares with prices 2172
+statements to fetch 2172
+   0 fetched
+   250 fetched
+   500 fetched
+   750 fetched
+   1000 fetched
+   1250 fetched
+   1500 fetched
+   1750 fetched
+   2000 fetched
+companies with statements 2165
+observations 0 {}
+cash      flagged null | clean null
+recv      flagged null | clean null
+inv       flagged null | clean null
+mscore    flagged null | clean null
+zscore    flagged null | clean null
+debtcash  flagged null | clean null
+0 flags   null {}
+1 flag    null {}
+2 flags   null {}
+3+ flags  null {}
