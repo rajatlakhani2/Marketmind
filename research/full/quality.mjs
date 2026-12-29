@@ -67,7 +67,9 @@ writeFileSync(CACHE, gzipSync(JSON.stringify(fin)));
 console.log('companies with statements', Object.values(fin).filter(x => Object.keys(x).length).length);
 
 // ---------- flags ----------
-const g = (x, k) => (x && isFinite(x[k]) ? x[k] : null);
+const g0 = (x, k) => (x && isFinite(x[k]) ? x[k] : null);
+// Yahoo often leaves out annual TotalRevenue for Indian companies: revenue = gross profit + cost of revenue
+const g = (x, k) => k === 'TotalRevenue' ? (g0(x, k) ?? (g0(x, 'GrossProfit') != null && g0(x, 'CostOfRevenue') != null ? g0(x, 'GrossProfit') + g0(x, 'CostOfRevenue') : null)) : g0(x, k);
 function flags(a, b) {   // a = FY, b = FY-1
   const f = {}, ok = v => v != null && isFinite(v);
   const S = g(a, 'TotalRevenue'), S0 = g(b, 'TotalRevenue'), NI = g(a, 'NetIncome'), NI0 = g(b, 'NetIncome'), CF = g(a, 'OperatingCashFlow'), CF0 = g(b, 'OperatingCashFlow');
