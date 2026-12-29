@@ -2,17 +2,17 @@ NSE shares with prices 2172
 statements to fetch 0
 companies with statements 2165
 sample TCS dates 2023-03-31 2024-03-31 2025-03-31 2026-03-31 fields of last ["OperatingCashFlow","TotalLiabilitiesNetMinorityInterest","TotalAssets","NetIncome","Inventory","CurrentAssets","CostOfRevenue","AccountsReceivable","StockholdersEquity","GrossProfit","CurrentLiabilities","ReconciledDepreciation","NetPPE","EBIT","RetainedEarnings","TotalDebt","SellingGeneralAndAdministration"]
-flags last two null
+flags last two {"cash":false,"recv":false,"mscore":false,"M":-2.36,"zscore":false,"Z":8.46,"debtcash":false}
 statement months {"12":77,"03":8974,"09":6,"06":19}
 price dates 2016-12-05 2026-12-03 2471
-observations 0 {}
-cash      flagged null | clean null
-recv      flagged null | clean null
-inv       flagged null | clean null
-mscore    flagged null | clean null
-zscore    flagged null | clean null
-debtcash  flagged null | clean null
-0 flags   null {}
-1 flag    null {}
-2 flags   null {}
-3+ flags  null {}
+observations 2584 { FY24: 1, FY25: 0.4, FY23: 48.8 }
+cash      flagged {"n":556,"avg":-2.2,"median":-11.6,"crash":12.1,"beat":37} | clean {"n":1793,"avg":0.6,"median":-7.6,"crash":6.1,"beat":39}
+recv      flagged {"n":819,"avg":2.3,"median":-8.1,"crash":8.8,"beat":41} | clean {"n":1718,"avg":-0.9,"median":-9,"crash":7.3,"beat":38}
+inv       flagged {"n":398,"avg":3,"median":-9.4,"crash":8.3,"beat":37} | clean {"n":1505,"avg":1.2,"median":-7,"crash":6.2,"beat":41}
+mscore    flagged {"n":481,"avg":0.2,"median":-12,"crash":12.3,"beat":38} | clean {"n":2013,"avg":0,"median":-8.1,"crash":6.8,"beat":39}
+zscore    flagged {"n":245,"avg":-4.4,"median":-13.7,"crash":11.8,"beat":30} | clean {"n":2272,"avg":0.4,"median":-8.3,"crash":7.3,"beat":40}
+debtcash  flagged {"n":249,"avg":0.8,"median":-13.5,"crash":17.3,"beat":36} | clean {"n":2290,"avg":0.1,"median":-8.2,"crash":6.9,"beat":39}
+0 flags   {"n":1035,"avg":0.4,"median":-7,"crash":5.3,"beat":41} {"FY23":0,"FY24":0.8,"FY25":0}
+1 flag    {"n":788,"avg":0.4,"median":-9.9,"crash":7.4,"beat":38} {"FY23":null,"FY24":1.4,"FY25":-0.7}
+2 flags   {"n":381,"avg":-1.4,"median":-9.3,"crash":9.2,"beat":37} {"FY23":null,"FY24":-3,"FY25":0.2}
+3+ flags  {"n":326,"avg":0.6,"median":-12,"crash":14.7,"beat":38} {"FY23":null,"FY24":-2.5,"FY25":3.5}

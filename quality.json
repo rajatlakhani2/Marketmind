@@ -1,71 +1,577 @@
 {
- "at": "2026-12-29T04:33:55.585Z",
- "avgReturn": {},
- "all": null,
+ "at": "2026-12-29T04:36:48.931Z",
+ "avgReturn": {
+  "FY24": 0.010137699455093916,
+  "FY25": 0.003881513336800923,
+  "FY23": 0.48759523351784667
+ },
+ "all": {
+  "n": 2584,
+  "avg": 0,
+  "median": -8.9,
+  "crash": 7.9,
+  "beat": 39
+ },
  "byFlag": {
   "cash": {
-   "flagged": null,
-   "clean": null,
-   "years": {}
+   "flagged": {
+    "n": 556,
+    "avg": -2.2,
+    "median": -11.6,
+    "crash": 12.1,
+    "beat": 37
+   },
+   "clean": {
+    "n": 1793,
+    "avg": 0.6,
+    "median": -7.6,
+    "crash": 6.1,
+    "beat": 39
+   },
+   "years": {
+    "FY23": {
+     "flagged": null,
+     "clean": {
+      "n": 2,
+      "avg": 5.1,
+      "median": 35.7,
+      "crash": 0,
+      "beat": 50
+     }
+    },
+    "FY24": {
+     "flagged": {
+      "n": 276,
+      "avg": -6.4,
+      "median": -13.1,
+      "crash": 12.7,
+      "beat": 37
+     },
+     "clean": {
+      "n": 911,
+      "avg": 1.2,
+      "median": -6.9,
+      "crash": 4.5,
+      "beat": 40
+     }
+    },
+    "FY25": {
+     "flagged": {
+      "n": 280,
+      "avg": 1.8,
+      "median": -9.5,
+      "crash": 11.4,
+      "beat": 36
+     },
+     "clean": {
+      "n": 880,
+      "avg": 0,
+      "median": -8.1,
+      "crash": 7.7,
+      "beat": 39
+     }
+    }
+   }
   },
   "recv": {
-   "flagged": null,
-   "clean": null,
-   "years": {}
+   "flagged": {
+    "n": 819,
+    "avg": 2.3,
+    "median": -8.1,
+    "crash": 8.8,
+    "beat": 41
+   },
+   "clean": {
+    "n": 1718,
+    "avg": -0.9,
+    "median": -9,
+    "crash": 7.3,
+    "beat": 38
+   },
+   "years": {
+    "FY23": {
+     "flagged": null,
+     "clean": {
+      "n": 3,
+      "avg": 0,
+      "median": -10.1,
+      "crash": 0,
+      "beat": 33
+     }
+    },
+    "FY24": {
+     "flagged": {
+      "n": 433,
+      "avg": 1.3,
+      "median": -7.2,
+      "crash": 8.5,
+      "beat": 43
+     },
+     "clean": {
+      "n": 849,
+      "avg": -0.5,
+      "median": -9.1,
+      "crash": 5.4,
+      "beat": 38
+     }
+    },
+    "FY25": {
+     "flagged": {
+      "n": 386,
+      "avg": 3.5,
+      "median": -8.3,
+      "crash": 9.1,
+      "beat": 39
+     },
+     "clean": {
+      "n": 866,
+      "avg": -1.2,
+      "median": -8.9,
+      "crash": 9.2,
+      "beat": 38
+     }
+    }
+   }
   },
   "inv": {
-   "flagged": null,
-   "clean": null,
-   "years": {}
+   "flagged": {
+    "n": 398,
+    "avg": 3,
+    "median": -9.4,
+    "crash": 8.3,
+    "beat": 37
+   },
+   "clean": {
+    "n": 1505,
+    "avg": 1.2,
+    "median": -7,
+    "crash": 6.2,
+    "beat": 41
+   },
+   "years": {
+    "FY23": {
+     "flagged": null,
+     "clean": {
+      "n": 1,
+      "avg": -25.6,
+      "median": -25.6,
+      "crash": 0,
+      "beat": 0
+     }
+    },
+    "FY24": {
+     "flagged": {
+      "n": 194,
+      "avg": 0.3,
+      "median": -11.1,
+      "crash": 9.3,
+      "beat": 34
+     },
+     "clean": {
+      "n": 766,
+      "avg": 0.6,
+      "median": -6.5,
+      "crash": 4,
+      "beat": 41
+     }
+    },
+    "FY25": {
+     "flagged": {
+      "n": 204,
+      "avg": 5.5,
+      "median": -7.3,
+      "crash": 7.4,
+      "beat": 41
+     },
+     "clean": {
+      "n": 738,
+      "avg": 1.9,
+      "median": -8,
+      "crash": 8.5,
+      "beat": 40
+     }
+    }
+   }
   },
   "mscore": {
-   "flagged": null,
-   "clean": null,
-   "years": {}
+   "flagged": {
+    "n": 481,
+    "avg": 0.2,
+    "median": -12,
+    "crash": 12.3,
+    "beat": 38
+   },
+   "clean": {
+    "n": 2013,
+    "avg": 0,
+    "median": -8.1,
+    "crash": 6.8,
+    "beat": 39
+   },
+   "years": {
+    "FY23": {
+     "flagged": null,
+     "clean": {
+      "n": 3,
+      "avg": 0,
+      "median": -10.1,
+      "crash": 0,
+      "beat": 33
+     }
+    },
+    "FY24": {
+     "flagged": {
+      "n": 225,
+      "avg": -2.4,
+      "median": -11.3,
+      "crash": 13.8,
+      "beat": 40
+     },
+     "clean": {
+      "n": 1035,
+      "avg": 0.2,
+      "median": -8,
+      "crash": 4.9,
+      "beat": 39
+     }
+    },
+    "FY25": {
+     "flagged": {
+      "n": 256,
+      "avg": 2.6,
+      "median": -12,
+      "crash": 10.9,
+      "beat": 37
+     },
+     "clean": {
+      "n": 975,
+      "avg": -0.2,
+      "median": -8.2,
+      "crash": 8.8,
+      "beat": 39
+     }
+    }
+   }
   },
   "zscore": {
-   "flagged": null,
-   "clean": null,
-   "years": {}
+   "flagged": {
+    "n": 245,
+    "avg": -4.4,
+    "median": -13.7,
+    "crash": 11.8,
+    "beat": 30
+   },
+   "clean": {
+    "n": 2272,
+    "avg": 0.4,
+    "median": -8.3,
+    "crash": 7.3,
+    "beat": 40
+   },
+   "years": {
+    "FY23": {
+     "flagged": null,
+     "clean": {
+      "n": 3,
+      "avg": 0,
+      "median": -10.1,
+      "crash": 0,
+      "beat": 33
+     }
+    },
+    "FY24": {
+     "flagged": {
+      "n": 120,
+      "avg": -4,
+      "median": -13.3,
+      "crash": 9.2,
+      "beat": 33
+     },
+     "clean": {
+      "n": 1178,
+      "avg": 0.5,
+      "median": -7.8,
+      "crash": 6.1,
+      "beat": 40
+     }
+    },
+    "FY25": {
+     "flagged": {
+      "n": 125,
+      "avg": -4.8,
+      "median": -13.9,
+      "crash": 14.4,
+      "beat": 27
+     },
+     "clean": {
+      "n": 1091,
+      "avg": 0.4,
+      "median": -8.5,
+      "crash": 8.6,
+      "beat": 39
+     }
+    }
+   }
   },
   "debtcash": {
-   "flagged": null,
-   "clean": null,
-   "years": {}
+   "flagged": {
+    "n": 249,
+    "avg": 0.8,
+    "median": -13.5,
+    "crash": 17.3,
+    "beat": 36
+   },
+   "clean": {
+    "n": 2290,
+    "avg": 0.1,
+    "median": -8.2,
+    "crash": 6.9,
+    "beat": 39
+   },
+   "years": {
+    "FY23": {
+     "flagged": null,
+     "clean": {
+      "n": 3,
+      "avg": 0,
+      "median": -10.1,
+      "crash": 0,
+      "beat": 33
+     }
+    },
+    "FY24": {
+     "flagged": {
+      "n": 123,
+      "avg": -1.3,
+      "median": -13,
+      "crash": 17.1,
+      "beat": 39
+     },
+     "clean": {
+      "n": 1155,
+      "avg": 0.2,
+      "median": -7.8,
+      "crash": 5.4,
+      "beat": 40
+     }
+    },
+    "FY25": {
+     "flagged": {
+      "n": 126,
+      "avg": 3,
+      "median": -14.3,
+      "crash": 17.5,
+      "beat": 33
+     },
+     "clean": {
+      "n": 1132,
+      "avg": -0.1,
+      "median": -8.4,
+      "crash": 8.4,
+      "beat": 39
+     }
+    }
+   }
   }
  },
  "byCount": {
-  "0 flags": null,
-  "1 flag": null,
-  "2 flags": null,
-  "3+ flags": null
+  "0 flags": {
+   "n": 1035,
+   "avg": 0.4,
+   "median": -7,
+   "crash": 5.3,
+   "beat": 41
+  },
+  "1 flag": {
+   "n": 788,
+   "avg": 0.4,
+   "median": -9.9,
+   "crash": 7.4,
+   "beat": 38
+  },
+  "2 flags": {
+   "n": 381,
+   "avg": -1.4,
+   "median": -9.3,
+   "crash": 9.2,
+   "beat": 37
+  },
+  "3+ flags": {
+   "n": 326,
+   "avg": 0.6,
+   "median": -12,
+   "crash": 14.7,
+   "beat": 38
+  }
  },
  "byYear": {
-  "0 flags": {},
-  "1 flag": {},
-  "2 flags": {},
-  "3+ flags": {}
+  "0 flags": {
+   "FY23": {
+    "n": 3,
+    "avg": 0,
+    "median": -10.1,
+    "crash": 0,
+    "beat": 33
+   },
+   "FY24": {
+    "n": 529,
+    "avg": 0.8,
+    "median": -6.7,
+    "crash": 3.4,
+    "beat": 40
+   },
+   "FY25": {
+    "n": 503,
+    "avg": 0,
+    "median": -7.3,
+    "crash": 7.4,
+    "beat": 41
+   }
+  },
+  "1 flag": {
+   "FY23": null,
+   "FY24": {
+    "n": 397,
+    "avg": 1.4,
+    "median": -8.6,
+    "crash": 5.5,
+    "beat": 40
+   },
+   "FY25": {
+    "n": 391,
+    "avg": -0.7,
+    "median": -11.1,
+    "crash": 9.2,
+    "beat": 37
+   }
+  },
+  "2 flags": {
+   "FY23": null,
+   "FY24": {
+    "n": 193,
+    "avg": -3,
+    "median": -13,
+    "crash": 8.3,
+    "beat": 36
+   },
+   "FY25": {
+    "n": 188,
+    "avg": 0.2,
+    "median": -8.3,
+    "crash": 10.1,
+    "beat": 37
+   }
+  },
+  "3+ flags": {
+   "FY23": null,
+   "FY24": {
+    "n": 159,
+    "avg": -2.5,
+    "median": -11.3,
+    "crash": 16.4,
+    "beat": 40
+   },
+   "FY25": {
+    "n": 167,
+    "avg": 3.5,
+    "median": -12.7,
+    "crash": 13.2,
+    "beat": 37
+   }
+  }
  },
  "bySize": {
   "0 flags": {
-   "L": null,
-   "M": null,
-   "S": null
+   "L": {
+    "n": 323,
+    "avg": -0.1,
+    "median": -6.5,
+    "crash": 2.8,
+    "beat": 37
+   },
+   "M": {
+    "n": 483,
+    "avg": 1.3,
+    "median": -6.8,
+    "crash": 6.6,
+    "beat": 43
+   },
+   "S": {
+    "n": 229,
+    "avg": -0.8,
+    "median": -7.8,
+    "crash": 6.1,
+    "beat": 40
+   }
   },
   "1 flag": {
-   "L": null,
-   "M": null,
-   "S": null
+   "L": {
+    "n": 202,
+    "avg": 3.9,
+    "median": -6.6,
+    "crash": 6.9,
+    "beat": 41
+   },
+   "M": {
+    "n": 358,
+    "avg": -0.4,
+    "median": -10.2,
+    "crash": 5.9,
+    "beat": 39
+   },
+   "S": {
+    "n": 228,
+    "avg": -1.6,
+    "median": -12.6,
+    "crash": 10.1,
+    "beat": 35
+   }
   },
   "2 flags": {
-   "L": null,
-   "M": null,
-   "S": null
+   "L": {
+    "n": 83,
+    "avg": -0.9,
+    "median": -9.7,
+    "crash": 6,
+    "beat": 34
+   },
+   "M": {
+    "n": 185,
+    "avg": 1.1,
+    "median": -8.1,
+    "crash": 7.6,
+    "beat": 42
+   },
+   "S": {
+    "n": 113,
+    "avg": -6,
+    "median": -15.2,
+    "crash": 14.2,
+    "beat": 30
+   }
   },
   "3+ flags": {
-   "L": null,
-   "M": null,
-   "S": null
+   "L": {
+    "n": 79,
+    "avg": -0.9,
+    "median": -8.5,
+    "crash": 7.6,
+    "beat": 44
+   },
+   "M": {
+    "n": 144,
+    "avg": 3.9,
+    "median": -12,
+    "crash": 13.2,
+    "beat": 37
+   },
+   "S": {
+    "n": 103,
+    "avg": -2.9,
+    "median": -16,
+    "crash": 22.3,
+    "beat": 36
+   }
   }
  }
 }
