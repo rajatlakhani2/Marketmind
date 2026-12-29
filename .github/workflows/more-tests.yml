@@ -12,7 +12,7 @@ name: More strategy tests
         required: true
         default: '47256156546'
       only:
-        description: 'Which tests to run: all, shares, sectors or options'
+        description: 'Which tests to run: all, shares, sectors, options or quality'
         required: false
         default: all
 permissions:
@@ -50,7 +50,7 @@ jobs:
       run: |
         git clone -q --depth 1 -b research-full "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rf
         cd rf && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
-        for f in more sector options; do cp ../$f.json ../$f.log . 2>/dev/null || true; done; git rm -q --cached --ignore-unmatch package.json package-lock.json; rm -f package.json package-lock.json; git add -A
+        for f in more sector options quality; do cp ../$f.json ../$f.log . 2>/dev/null || true; done; git rm -q --cached --ignore-unmatch package.json package-lock.json; rm -f package.json package-lock.json; git add -A
         git commit -qm "${{ github.job }} test $(date -u +%F)" || exit 0
         for t in 1 2 3 4 5; do git pull -q --rebase origin research-full && git push -q origin research-full && exit 0; sleep $((t*5)); done; exit 1
   sectors:
@@ -68,7 +68,7 @@ jobs:
       run: |
         git clone -q --depth 1 -b research-full "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rf
         cd rf && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
-        for f in more sector options; do cp ../$f.json ../$f.log . 2>/dev/null || true; done; git rm -q --cached --ignore-unmatch package.json package-lock.json; rm -f package.json package-lock.json; git add -A
+        for f in more sector options quality; do cp ../$f.json ../$f.log . 2>/dev/null || true; done; git rm -q --cached --ignore-unmatch package.json package-lock.json; rm -f package.json package-lock.json; git add -A
         git commit -qm "${{ github.job }} test $(date -u +%F)" || exit 0
         for t in 1 2 3 4 5; do git pull -q --rebase origin research-full && git push -q origin research-full && exit 0; sleep $((t*5)); done; exit 1
   options:
@@ -107,6 +107,45 @@ jobs:
       run: |
         git clone -q --depth 1 -b research-full "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rf
         cd rf && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
-        for f in more sector options; do cp ../$f.json ../$f.log . 2>/dev/null || true; done; git rm -q --cached --ignore-unmatch package.json package-lock.json; rm -f package.json package-lock.json; git add -A
+        for f in more sector options quality; do cp ../$f.json ../$f.log . 2>/dev/null || true; done; git rm -q --cached --ignore-unmatch package.json package-lock.json; rm -f package.json package-lock.json; git add -A
+        git commit -qm "${{ github.job }} test $(date -u +%F)" || exit 0
+        for t in 1 2 3 4 5; do git pull -q --rebase origin research-full && git push -q origin research-full && exit 0; sleep $((t*5)); done; exit 1
+  quality:
+    if: github.event.inputs.only == 'all' || github.event.inputs.only == 'quality'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: data-*
+        path: prices
+        merge-multiple: true
+        run-id: ${{ github.event.inputs.prices_run }}
+        github-token: ${{ github.token }}
+    - name: Statement cache
+      uses: actions/cache/restore@v4
+      with:
+        path: fincache/fin.json.gz
+        key: fin-${{ github.run_id }}
+        restore-keys: fin-
+    - name: Test
+      env:
+        NODE_OPTIONS: --max-old-space-size=10000
+      run: node research/full/quality.mjs prices fincache . 2>&1 | tee quality.log
+    - name: Save statement cache
+      if: always()
+      uses: actions/cache/save@v4
+      with:
+        path: fincache/fin.json.gz
+        key: fin-${{ github.run_id }}
+    - name: Save
+      run: |
+        git clone -q --depth 1 -b research-full "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rf
+        cd rf && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+        for f in more sector options quality; do cp ../$f.json ../$f.log . 2>/dev/null || true; done; git rm -q --cached --ignore-unmatch package.json package-lock.json; rm -f package.json package-lock.json; git add -A
         git commit -qm "${{ github.job }} test $(date -u +%F)" || exit 0
         for t in 1 2 3 4 5; do git pull -q --rebase origin research-full && git push -q origin research-full && exit 0; sleep $((t*5)); done; exit 1
