@@ -1,15 +1,10 @@
 NSE shares with prices 2172
-statements to fetch 2172
-   0 fetched
-   250 fetched
-   500 fetched
-   750 fetched
-   1000 fetched
-   1250 fetched
-   1500 fetched
-   1750 fetched
-   2000 fetched
+statements to fetch 0
 companies with statements 2165
+sample TCS dates 2023-03-31 2024-03-31 2025-03-31 2026-03-31 fields of last ["OperatingCashFlow","TotalLiabilitiesNetMinorityInterest","TotalAssets","NetIncome","Inventory","CurrentAssets","CostOfRevenue","AccountsReceivable","StockholdersEquity","GrossProfit","CurrentLiabilities","ReconciledDepreciation","NetPPE","EBIT","RetainedEarnings","TotalDebt","SellingGeneralAndAdministration"]
+flags last two null
+statement months {"12":77,"03":8974,"09":6,"06":19}
+price dates 2016-12-05 2026-12-03 2471
 observations 0 {}
 cash      flagged null | clean null
 recv      flagged null | clean null
